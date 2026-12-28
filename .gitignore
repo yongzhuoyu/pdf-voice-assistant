@@ -29,5 +29,9 @@ frontend/.vite/
 *.swp
 *.swo
 
-# Claude Code local tooling config (session-specific, not project source)
-.claude/
+# Claude Code: shared config (.claude/settings.json, CLAUDE.md) is committed;
+# personal files are not.
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/agent-memory-local/
+.claude/skills/mock-interview/

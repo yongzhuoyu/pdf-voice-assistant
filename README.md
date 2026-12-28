@@ -1,55 +1,29 @@
-# Ask the Book — Voice-Grounded PDF Q&A
+# Ask the Book — a spoken study partner for your own reading
 
-Upload a PDF book, ask a question out loud, and get a spoken answer grounded in
-the document — with clickable citations back to the exact chapter and page.
+Upload a PDF, then study it by talking. Ask the book a question out loud and
+hear an answer that comes only from the book, with the chapter and page it came
+from. Or let the book ask *you*: answer out loud and get feedback checked
+against the actual passages.
 
-The pipeline is **ASR → RAG → TTS**: your speech is transcribed, a
-retrieval-augmented pipeline finds the relevant passages and generates a grounded
-answer, and the answer is read back to you. The retrieval design follows
-Anthropic's Contextual Retrieval and adds chapter-aware structure, so answers are
-genuinely usable rather than approximate.
+## Why
 
-> Built as a take-home for the Wiz.ai AI Builder Intern role.
+When you study with a general-purpose AI, two things slow you down:
 
----
+1. **Typing.** Talking is much faster than typing out questions and answers.
+2. **Trust.** A general model answers from what it already knows, not from
+   *your* textbook or notes, so you can't tell whether its explanation, or its
+   verdict on your answer, matches what your material actually says.
 
-## Contents
+Ask the Book tackles both. You interact by voice, and every answer and every
+piece of feedback is grounded in the document you uploaded, with citations you
+can check.
 
-- [Highlights](#highlights)
-- [Demo](#demo)
-- [How it works](#how-it-works)
-- [Quickstart](#quickstart)
-- [Usage](#usage)
-- [Testing & evaluation](#testing--evaluation)
-- [Documentation](#documentation)
-- [Project layout](#project-layout)
+## Modes
 
----
-
-## Highlights
-
-- **Voice in, voice out.** Ask by microphone in the browser; hear the answer
-  spoken back, with the transcript and citations shown on screen.
-- **Retrieval that actually works.** Contextual Retrieval + parent-child chunking
-  + hybrid (dense + BM25) search + Reciprocal Rank Fusion + cross-encoder
-  reranking. Not naive fixed-size chunks.
-- **Verifiable grounding.** Every answer cites the chapter and page it came from,
-  using the language model's native citations.
-- **Knows what it doesn't know.** Out-of-scope questions get an honest "the book
-  doesn't cover that" instead of a hallucinated answer.
-- **Upload any book.** Chapters are detected by font size, with no hard-coded
-  titles, so it works on documents it has never seen.
-- **Measured, not asserted.** A RAGAS-style evaluation harness scores retrieval
-  and answer quality with numbers (see [Testing](#testing--evaluation)).
-
----
-
-## Demo
-
-A short demo video accompanies this submission, walking through an upload, a
-spoken question, the grounded spoken answer, and an out-of-scope question. The
-[Usage](#usage) section below describes the same flow step by step, and
-[ARCHITECTURE.md](docs/ARCHITECTURE.md) shows what happens behind each step.
+| Mode | What happens | Status |
+|---|---|---|
+| **Ask** | You ask a question by voice or text. The app finds the relevant passages and answers only from them, citing chapter and page. If the book doesn't cover it, it says so instead of guessing. | Working |
+| **Practise** | The app asks you a question about a chapter. You answer out loud. It checks your answer against the source passages and tells you what you got right, what you missed, and where to read. | In progress |
 
 ---
 
@@ -57,54 +31,59 @@ spoken question, the grounded spoken answer, and an out-of-scope question. The
 
 ```mermaid
 flowchart LR
-    mic([Voice question]) --> asr[ASR<br/>Deepgram]
-    asr --> rag[RAG<br/>retrieve + generate]
-    rag --> tts[TTS<br/>Deepgram]
-    tts --> spk([Spoken answer<br/>+ citations])
+    mic([Your voice]) --> asr[Speech to text<br/>Deepgram]
+    asr --> rag[Retrieve passages<br/>+ grounded answer]
+    rag --> tts[Text to speech<br/>Deepgram]
+    tts --> spk([Spoken reply<br/>+ citations])
 ```
 
-The retrieval pipeline — the part that determines answer quality — is:
+Answer quality depends on finding the right passages, so retrieval is built
+in stages:
 
 ```
-question -> dense + BM25 search -> Reciprocal Rank Fusion
-         -> cross-encoder rerank -> expand to parent passages
+question -> dense (semantic) + BM25 (keyword) search -> Reciprocal Rank Fusion
+         -> cross-encoder rerank -> expand to surrounding passage
          -> Claude with native citations -> grounded answer
 ```
 
-For the full picture (system context, container diagram, ingestion and query
-flows, and the retrieval pipeline in detail) see
-**[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**. For *why* each choice was made,
-see the **[Architecture Decision Records](docs/adr/)**.
+- **Chapter-aware parsing.** Chapters are detected from heading font sizes,
+  so passages carry chapter and page metadata for citations.
+- **Parent-child chunks.** Small passages are searched for precision; the
+  larger surrounding passage is given to the model for context.
+- **Contextual Retrieval.** Before indexing, each passage gets a short
+  generated sentence situating it in its chapter (following Anthropic's
+  published technique), so passages like "he denied everything" stay findable.
+- **Hybrid search + reranking.** Semantic and keyword search fail in opposite
+  ways, so both run, their rankings are fused, and a cross-encoder picks the
+  final few.
+- **Grounded generation.** Passages are sent to Claude as citable documents;
+  answers are tied back to chapter and page.
+
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Reasoning behind each
+choice: [docs/adr/](docs/adr/).
 
 ---
 
 ## Quickstart
 
-**Prerequisites:** Python 3.12+, Node 18+, and two API keys
-([Anthropic](https://console.anthropic.com/) and
-[Deepgram](https://console.deepgram.com/) — Deepgram has $200 of free credit).
+**Prerequisites:** Python **3.12+**, Node 18+, an
+[Anthropic](https://console.anthropic.com/) API key and a
+[Deepgram](https://console.deepgram.com/) API key.
 
-### 1. Backend
+### Backend
 
 ```bash
 cd backend
-python3 -m venv .venv
+python3.12 -m venv .venv          # use 3.12 explicitly; macOS's default python3 may be 3.9
 .venv/bin/pip install -r requirements.txt
-
-cp .env.example .env        # then paste your keys into .env
-```
-
-Start the API:
-
-```bash
+cp .env.example .env              # then add your two keys to .env
 .venv/bin/python -m uvicorn app.api:app --port 8000
 ```
 
-The first start downloads the cross-encoder reranker weights (a few hundred MB),
-so give it a moment. `GET http://localhost:8000/health` should return
-`{"status":"ok"}`.
+The first start downloads the reranker model weights, so it takes a moment.
+`GET http://localhost:8000/health` should return `{"status":"ok"}`.
 
-### 2. Frontend
+### Frontend
 
 ```bash
 cd frontend
@@ -112,73 +91,69 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints (typically `http://localhost:5173`).
+Open the URL Vite prints (usually `http://localhost:5173`).
 
 ---
 
 ## Usage
 
-1. **Add a book.** Upload a PDF (a sample, `samples/world-lighthouses.pdf`, is
-   included — a 12-chapter book that indexes in seconds). Indexing runs in the
-   background with a progress indicator.
-2. **Ask a question.** Click the microphone and speak, or type it. Try
-   *"Which lighthouse first used a revolving Fresnel lens?"*
-3. **Get a grounded answer.** The answer is read aloud and shown on screen with
-   citations you can click to see the source chapter and page.
-4. **Try an out-of-scope question** (e.g. *"How tall is the Burj Khalifa?"*) to
-   see the system decline honestly rather than guess.
-
-Two sample books are bundled in [`samples/`](samples/): a short 12-chapter
-lighthouse field guide (fast to index, good for a quick demo) and *The Adventures
-of Sherlock Holmes* (a full-length book).
+1. **Add a book.** Upload a PDF. Two samples are in [`samples/`](samples/): a
+   short 12-chapter lighthouse guide (indexes in seconds) and *The Adventures of
+   Sherlock Holmes* (full length).
+2. **Ask.** Click the microphone and speak, or type. Try *"Which lighthouse
+   first used a revolving Fresnel lens?"*
+3. **Check the source.** Each answer lists the chapter, pages and quoted text it
+   relied on.
+4. **Ask something the book doesn't cover** (e.g. *"How tall is the Burj
+   Khalifa?"*) and it declines rather than guessing.
 
 ---
 
-## Testing & evaluation
+## Testing
 
 ```bash
 cd backend
-.venv/bin/python -m pytest -q          # 14 unit tests (parser + chunker)
-.venv/bin/python -m eval.run_eval      # answer-quality evaluation (needs Anthropic key)
+.venv/bin/python -m pytest -q       # unit tests (parser + chunker)
+.venv/bin/python -m eval.run_eval   # answer-quality evaluation (needs Anthropic key)
 ```
 
-The evaluation harness runs a hand-written question set through the real pipeline
-and scores **context recall, answer correctness, faithfulness, and out-of-scope
-accuracy**. The full strategy and the latest results are in
-**[docs/TESTING.md](docs/TESTING.md)**.
+Strategy and results: [docs/TESTING.md](docs/TESTING.md).
+
+---
+
+## Known limitations
+
+These are being worked on and are stated here rather than hidden:
+
+- **Chapter detection** currently expects headings like `IV. TITLE` set in a
+  larger font. Books with headings such as "Chapter 4" or "1. Introduction",
+  and scanned PDFs, are not yet supported.
+- **Citation pages** can be wrong for passages in multi-page chapters.
+- **The evaluation set is small** and uses a short, easy sample book; a harder
+  evaluation is in progress.
 
 ---
 
 ## Documentation
 
-| Document | What's in it |
+| Document | Contents |
 |---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System context, containers, ingestion and query flows, the retrieval pipeline in detail (C4 + Mermaid diagrams). |
-| [docs/adr/](docs/adr/) | Architecture Decision Records — every significant choice with its context and consequences. |
-| [docs/TESTING.md](docs/TESTING.md) | The four-layer testing strategy and the answer-quality evaluation results. |
-| [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) | How this was built with an AI assistant, and where human judgment overruled it. |
-
----
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System structure, ingestion and question flows, the retrieval pipeline |
+| [docs/adr/](docs/adr/) | Architecture Decision Records: each major choice, its context and consequences |
+| [docs/TESTING.md](docs/TESTING.md) | Testing strategy and evaluation results |
+| [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) | How the project was built with an AI coding assistant |
 
 ## Project layout
 
 ```
-.
-├── backend/            FastAPI backend (the RAG pipeline + voice)
-│   ├── app/            parser, chunker, contextualizer, indexer,
-│   │                   retriever, answerer, voice, api, library
-│   ├── eval/           answer-quality evaluation harness + question set
-│   ├── tests/          unit tests (parser + chunker)
-│   └── scripts/        sample-PDF generators + API smoke test
-├── frontend/           React + Vite app (upload, mic, playback, citations)
-├── samples/            demo PDFs (the single place a human adds books)
-└── docs/               architecture, ADRs, testing, AI workflow
+backend/    FastAPI backend: ingestion, retrieval, answers, voice
+  app/      parser, chunker, contextualizer, indexer, retriever, answerer, voice, api, library
+  eval/     answer-quality evaluation harness and question set
+  tests/    unit tests
+  scripts/  sample-PDF generators, API key smoke test
+frontend/   React + Vite app
+samples/    demo PDFs
+docs/       architecture, ADRs, testing, AI workflow
 ```
 
----
-
-## A note on keys and limits
-
-API keys live in `backend/.env`, which is gitignored — never commit keys.
-Uploads are capped (size and page count) to guard against a runaway indexing job;
-the limits are in `backend/app/config.py`.
+API keys live in `backend/.env`, which is gitignored; never commit them.

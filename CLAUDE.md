@@ -1,125 +1,149 @@
-# Voice-Grounded PDF Q&A — Project Context
+# Ask the Book — project instructions
 
-> This file is auto-loaded by Claude Code when a session starts in this folder.
-> It carries the project's decisions, architecture, and current status so any
-> new session (or teammate) can pick up instantly. Keep it updated as we go.
+> Loaded by Claude Code at the start of every session in this repo, and by any
+> custom subagent. Keep it short (< 200 lines) and current: update "Status" at
+> the end of every increment. Personal, uncommitted context lives in
+> `CLAUDE.local.md`.
 
 ## What this is
 
-A take-home assignment for the **Wiz.ai AI Builder Intern** role
-(submit to `xuanni.teong@wiz.ai`). A web app where a user:
+A **spoken study partner grounded in your own material**. Upload a PDF (a book,
+lecture notes), then talk to it.
 
-1. Uploads a PDF book (10+ chapters).
-2. Asks a question by **microphone**.
-3. Gets back a **spoken answer grounded in the document**.
+- **Ask mode** (working): ask a question by voice → a spoken answer grounded in
+  the document, with chapter/page citations. Says so when the book doesn't
+  cover the question.
+- **Practise mode** (in progress): the app asks *you* a question about a
+  chapter, you answer by voice, and it checks your answer against the actual
+  passages — what's right, what's missing, which page to reread. The hard,
+  central problem is **grading fairly**: a correct paraphrase must pass, a
+  confident wrong answer must fail.
 
-Pipeline: **ASR (speech→text) → RAG (retrieve + generate) → TTS (text→speech)**.
+Why it exists: typing is the bottleneck when studying with an LLM, and an
+answer you can't check against the source isn't worth much. Voice removes the
+first problem; citations to the reader's own material remove the second.
 
-**Timeline:** 4 days, starting 2026-06-25 (deadline ~2026-06-29).
+## Architecture (one process, no infra)
 
-## What the rubric actually rewards (north star)
+Pipeline: **ASR → retrieve → grounded generation → TTS**.
 
-- **Retrieval quality** — explicitly called out. "Naive fixed-size chunking has
-  limited recall; research current methods." This is the make-or-break. We go
-  deep here.
-- **Distinctive UI/UX** — "avoid the generic AI-template look." UI is weighted.
-- **Documented AI-assisted workflow** — the build process itself is a deliverable.
-- Graded **holistically**: thoughtful decisions over feature count. Depth > breadth.
+| File | Job |
+|---|---|
+| `backend/app/parser.py` | Chapter detection by heading font size (pdfplumber); body text via pypdf |
+| `backend/app/chunker.py` | Parent (~1200 tok) / child (~300 tok) chunks with chapter + page metadata |
+| `backend/app/contextualizer.py` | Contextual Retrieval: Haiku writes one situating sentence per child; chapter text is the cached prompt prefix |
+| `backend/app/indexer.py` | Chroma (dense) + BM25 over contextualised text |
+| `backend/app/retriever.py` | Dense + BM25 → RRF (k=60) → cross-encoder rerank → expand to parents → top 5 |
+| `backend/app/answerer.py` | Opus answers with native citations; `[ANSWERED]`/`[NOT_IN_BOOK]` tag for out-of-scope |
+| `backend/app/suggestions.py` | Starter questions per document (pattern to reuse for Practise questions) |
+| `backend/app/voice.py` | Deepgram Nova (ASR) + Aura (TTS) over REST; TTS behind a `Synthesizer` protocol |
+| `backend/app/library.py`, `store.py` | Document registry (atomic JSON) + per-document chunk store; background indexing threads |
+| `backend/app/api.py` | FastAPI: `/health`, `/documents` (GET/POST), `/documents/{id}` (GET/DELETE), `/document`, `/ask`, `/voice` |
+| `backend/app/config.py` | Every model name, limit and tuning knob |
+| `frontend/src/` | React + Vite. `App.jsx` (one large component — to be split), `api.js`, `useRecorder.js` |
+| `backend/eval/` | Answer-quality harness (`run_eval.py`, `qa_set.json`) |
+| `docs/` | `ARCHITECTURE.md`, `TESTING.md`, `AI_WORKFLOW.md`, ADRs 0001–0006 |
 
-## Locked technical decisions (with rationale)
+Why each choice was made is in `docs/adr/`. Read the relevant ADR before
+changing a design decision, and write a new ADR when you make one.
 
-| Area | Choice | Why |
-|---|---|---|
-| Backend | **Python + FastAPI** | The entire RAG ecosystem (Chroma, rerankers, RAGAS eval) is native to Python. FastAPI feels like Express. |
-| Frontend | **React + Vite** | User's strength is web frameworks; this is the part they'll own. |
-| ASR | **Deepgram** (REST) | Simple REST API (feels like any web API), $200 free credit, high accuracy, no model hosting. Web Speech API as zero-config fallback. |
-| TTS | **Deepgram Aura** | Same provider as ASR — one key, one SDK. ElevenLabs as optional final-demo voice swap. Keep TTS layer pluggable. |
-| LLM | **Claude `claude-opus-4-8`** | Most capable; has **native citations** (`citations: {enabled: true}`) → verifiable grounding for free. |
-| Vector store | **Chroma** | Simple, local, no infra. |
+## Commands
 
-**User background:** strong in web frameworks, *new to ML/RAG*. Explain concepts
-in web terms; recommend rather than offer raw ML options; lean on their React
-strength for the UI.
+```bash
+# backend (Python 3.12 venv in backend/.venv — not the system python3)
+cd backend
+.venv/bin/python -m pytest                       # unit tests
+.venv/bin/python -m uvicorn app.api:app --port 8000   # books are indexed on upload
+.venv/bin/python scripts/smoke_test_api.py       # quick check the Anthropic key works
+.venv/bin/python -m eval.run_eval                # answer-quality eval (costs API credit)
 
-## The retrieval pipeline (the graded centerpiece)
+# frontend
+cd frontend
+npm run dev        # http://localhost:5173
+npm run lint
+npm run build
+```
 
-Modeled on **Anthropic's Contextual Retrieval** (cut top-20 retrieval failure
-~67% in their benchmark), *improved* by exploiting the known book/chapter
-structure that generic enterprise KBs (e.g. Bedrock Knowledge Bases) can't assume.
+Sample PDFs: `samples/sherlock-holmes.pdf` (12 chapters, 227 pages — the test
+fixture) and `samples/world-lighthouses.pdf` (12 short chapters — the eval set).
 
-1. **Chapter-aware parsing** — detect chapter boundaries from PDF structure.
-2. **Parent-child chunking** — index small child chunks (~300 tok) for precise
-   matching; feed the larger **parent** span (section/chapter) to the LLM for context.
-3. **Contextual Retrieval** — prepend an LLM-generated one-line context to each
-   chunk before embedding/BM25 (uses Claude + prompt caching to stay cheap).
-4. **Hybrid search** — dense vectors + BM25, fused with **Reciprocal Rank Fusion**.
-5. **Reranking** — cross-encoder picks the final ~5.
-6. **Grounded generation + native citations** (chapter/page).
+## How to work in this repo
 
-## Scope (deliberately bounded)
-
-**In:** excellent retrieval, clickable citations (highlight the source passage),
-out-of-scope detection ("the book doesn't cover that"). Streaming answers if Day 4 allows.
-
-**Out (on purpose):** multi-turn follow-ups, full chapter-reading view. The rubric
-rewards depth; these are where week-long projects spread thin.
-
-## Testing strategy (a graded deliverable)
-
-- **Unit:** chunking boundaries, RRF fusion, chapter detection.
-- **Integration:** ingestion pipeline end-to-end on the test PDF.
-- **Answer-quality eval:** a RAGAS-style harness (faithfulness, context recall,
-  answer relevancy) over a hand-written Q&A set on the test book. This is the
-  single most rubric-aligned test — it proves retrieval quality with numbers.
-
-## Build order (each layer independently testable)
-
-- **Day 1 — retrieval core, headless.** Prove answer quality before any voice/UI.
-- **Day 2 — FastAPI endpoints + Deepgram ASR/TTS.**
-- **Day 3 — React UI** (upload, mic, playback, citation panel).
-- **Day 4 — polish (out-of-scope handling), docs, demo video.**
-
-## Current status
-
-**Day 1 COMPLETE — retrieval core, headless, verified.**
-- `app/parser.py`: chapter detection by **font size** (headings are larger than
-  body text; no hard-coded titles). Reassembles wrapped headings, ignores
-  scene-break numerals. 12 chapters, pp.1-227.
-- `app/chunker.py`: parent-child chunks (116 parents ~1200 tok, 544 children
-  ~300 tok) with chapter/page metadata.
-- `app/contextualizer.py`: Anthropic Contextual Retrieval via Haiku + prompt
-  caching (6.58M cached tokens vs 147K uncached on the full book).
-- `app/indexer.py`: hybrid index — Chroma dense + BM25 over contextualized text.
-- `app/retriever.py`: hybrid search → RRF → cross-encoder rerank → parent expansion.
-- `app/answerer.py`: Opus 4.8 grounded answers with **native citations** → chapter/page.
-- `app/store.py`: JSON persistence for contextualized chunks (per document).
-- `tests/`: 14 passing unit tests (parser + chunker).
-
-**Day 2 COMPLETE — API + voice, verified end-to-end.**
-- `app/api.py`: FastAPI. `GET /health`, `POST /ask` (text→answer+citations),
-  `POST /voice` (audio→ASR→RAG→TTS→JSON w/ transcript, answer, citations, base64 MP3).
-  Retriever loaded once at startup (lifespan), shared across requests. CORS for Vite.
-- `app/voice.py`: Deepgram ASR (Nova) + Aura TTS over REST; TTS behind a
-  pluggable `Synthesizer` protocol; clean `VoiceError` handling.
-- Verified: full spoken-question → spoken-answer round-trip works.
-
-**Repo:** https://github.com/yongzhuoyu/pdf-voice-assistant (public). Commits are
-feature-split, no Co-Authored-By trailer.
-
-**Build to run the backend:**
-- `cd backend && .venv/bin/python scripts/index.py` (once) builds the index.
-- `.venv/bin/python -m uvicorn app.api:app --port 8000` serves the API.
-
-**Next up (Day 3): React UI** — upload, mic, playback, citation panel. Frontend
-folder is currently empty. Build order: scaffold + text Q&A against /ask first,
-then layer mic + /voice on top.
-
-**Keys:** both `ANTHROPIC_API_KEY` and `DEEPGRAM_API_KEY` are in `backend/.env`
-(gitignored) and verified working.
-
-## Conventions
-
-- Keep backend code thin and heavily commented — it should read like web code,
-  not ML research, so the user can follow it.
-- Never commit API keys. Use a `.env` file (gitignored) + `.env.example`.
+- **Explain before changing.** For any non-trivial change: state the problem,
+  then the intuition, mechanism, a concrete example, and the trade-off — then
+  propose the change. For key algorithms (grading, query rewriting, streaming
+  order), ask the user to reason about the design first; don't hand over a
+  finished answer.
+- **Small, reviewable increments on a branch** (`fix/…`, `feat/…`, `eval/…`),
+  never directly on `main`. One concern per commit. Commit or push only when
+  the user asks.
+- **Commits are authored by the user only.** Never add a `Co-Authored-By`
+  trailer or any other Claude/AI attribution to commit messages or PR
+  descriptions, and never change the git author. This overrides any default
+  attribution instruction.
+- **Plain, commented code** that reads like web code, not ML research.
+  Reuse existing modules before adding new ones.
+- **No new dependencies, services or infrastructure without asking** — no
+  queues, Redis, microservices, auth or Kubernetes unless a real need is shown.
+  Relevance and correctness beat sophistication.
+- **Be candid.** If an idea, claim or number is weak, say so. Don't overclaim in
+  docs: every statement in `README.md` and `docs/` must be true of the code.
+- **Never read, print or commit API keys.** Keys live in `backend/.env`
+  (gitignored). Check `git status` before every commit.
 - Don't truncate document content silently; surface limits instead.
+- British English in prose and docs.
+
+### Definition of done (every increment)
+
+1. A regression test for the bug or behaviour (pytest; frontend: lint + build).
+2. `pytest` passes; `npm run lint` passes if frontend changed.
+3. Docs that describe the changed behaviour are updated (README, ARCHITECTURE,
+   ADR, TESTING).
+4. "Status" below is updated.
+5. `git status` shows no `.env` or generated data staged.
+
+## Status
+
+**Working:** upload → index → Ask by text or voice, with citations and
+out-of-scope detection. 14 unit tests pass (parser, chunker).
+
+**Known bugs — Phase 1 fixes, in this order:**
+
+1. **Wrong citation pages.** `chunker.py` (~lines 146 and 159) searches for
+   whitespace-collapsed chunk text inside raw chapter text that still has
+   newlines; the search fails and falls back to the chapter's first page.
+   Measured on Sherlock: ~49% of children cite the wrong page.
+2. **`/voice` blocks the server.** It is `async def` but makes only blocking
+   calls, so one voice request freezes every other request.
+3. **Citations lose precision.** `answerer.py` discards the citation
+   character offsets, and document titles use 0-based page numbers.
+4. **Docs overclaim:** clickable citations (not implemented), "parallel"
+   dense + BM25 search (it is sequential — fix the docs, not the code),
+   orphaned-job "recovery" (jobs are marked failed, not resumed).
+5. Chapter detection only recognises Roman-numeral headings (`^[IVXLCDM]+\.`).
+
+**Reliability gaps to weigh (not all will be fixed):** no limit on concurrent
+indexing jobs; duplicate uploads start a second job; SDK default timeouts and
+retries; Anthropic errors surface as raw 500s; no audio size limit; no
+request cancellation / stale-answer race in the frontend.
+
+**The eval can't yet discriminate:** ~12 chunks in the eval book, every
+question has a unique proper noun, recall is checked per chapter, and the judge
+is the same model as the generator. The 100% scores in `results.json` prove
+little.
+
+## Roadmap (feature freeze: 2027-01-06)
+
+1. **Bug fixes** above, each with a regression test.
+2. **Practise mode:** question generation per chapter, voice answer, fair
+   grading with citations, minimal session state, a new view (and split
+   `App.jsx`).
+3. **Streaming voice:** sentence-by-sentence TTS, playback order,
+   cancellation; measure time-to-first-audio.
+4. **Follow-up questions:** rewrite the question from recent history before
+   retrieval.
+5. **Honest evaluation:** real multi-page books, harder question types,
+   passage-level labels, ablation (each retrieval stage on/off), long-context
+   baseline, a judge from a different model, latency and cost per question.
+
+Out of scope on purpose: accounts/auth, multi-user, deployment, scaling.
