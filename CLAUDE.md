@@ -74,9 +74,10 @@ fixture) and `samples/world-lighthouses.pdf` (12 short chapters — the eval set
   propose the change. For key algorithms (grading, query rewriting, streaming
   order), ask the user to reason about the design first; don't hand over a
   finished answer.
-- **Small, reviewable increments on a branch** (`fix/…`, `feat/…`, `eval/…`),
-  never directly on `main`. One concern per commit. Commit or push only when
-  the user asks.
+- **Small, reviewable increments, committed straight to `main` and pushed** as
+  soon as each one is verified (definition of done below). No feature branches
+  or pull requests — speed matters more than ceremony here. One concern per
+  commit; no need to ask before committing or pushing.
 - **Commits are authored by the user only.** Never add a `Co-Authored-By`
   trailer or any other Claude/AI attribution to commit messages or PR
   descriptions, and never change the git author. This overrides any default
@@ -100,7 +101,8 @@ fixture) and `samples/world-lighthouses.pdf` (12 short chapters — the eval set
 3. Docs that describe the changed behaviour are updated (README, ARCHITECTURE,
    ADR, TESTING).
 4. "Status" below is updated.
-5. `git status` shows no `.env` or generated data staged.
+5. `git status` shows no `.env` or generated data staged; then commit to
+   `main` and push.
 
 ## Status
 
