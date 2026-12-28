@@ -18,3 +18,4 @@ httpx>=0.27              # Deepgram REST calls (ASR/TTS); also an anthropic dep
 
 # --- Testing ---
 pytest>=8
+reportlab>=4             # builds the small synthetic test PDF in tests/conftest.py

@@ -98,11 +98,12 @@ Open the URL Vite prints (usually `http://localhost:5173`).
 
 ## Usage
 
-1. **Add a book.** Upload a PDF. Two samples are in [`samples/`](samples/): a
-   short 12-chapter lighthouse guide (indexes in seconds) and *The Adventures of
-   Sherlock Holmes* (full length).
-2. **Ask.** Click the microphone and speak, or type. Try *"Which lighthouse
-   first used a revolving Fresnel lens?"*
+1. **Add a book.** Upload a PDF. Two real technical books are in
+   [`samples/`](samples/): *Pro Git* and OpenStax's *Introduction to Python
+   Programming*. Indexing a full book takes several minutes, so index them
+   before you need them.
+2. **Ask.** Click the microphone and speak, or type. Try *"What does git
+   rebase do?"*
 3. **Check the source.** Each answer lists the chapter, pages and quoted text it
    relied on.
 4. **Ask something the book doesn't cover** (e.g. *"How tall is the Burj
@@ -114,8 +115,9 @@ Open the URL Vite prints (usually `http://localhost:5173`).
 
 ```bash
 cd backend
-.venv/bin/python -m pytest -q       # unit tests (parser + chunker)
-.venv/bin/python -m eval.run_eval   # answer-quality evaluation (needs Anthropic key)
+source .venv/bin/activate
+python -m pytest -q       # unit tests (parser + chunker), on a generated test PDF
+python -m eval.run_eval   # answer-quality evaluation (needs a question set; see TESTING.md)
 ```
 
 Strategy and results: [docs/TESTING.md](docs/TESTING.md).
@@ -128,10 +130,12 @@ These are being worked on and are stated here rather than hidden:
 
 - **Chapter detection** currently expects headings like `IV. TITLE` set in a
   larger font. Books with headings such as "Chapter 4" or "1. Introduction",
-  and scanned PDFs, are not yet supported.
+  and scanned PDFs, are not yet supported — which currently includes both
+  sample books.
 - **Citation pages** can be wrong for passages in multi-page chapters.
-- **The evaluation set is small** and uses a short, easy sample book; a harder
-  evaluation is in progress.
+- **There is no evaluation set yet.** The first one used a short, easy sample
+  book and could not tell good retrieval from bad, so it was retired; a harder
+  one over the two sample books is in progress.
 
 ---
 
@@ -149,7 +153,7 @@ These are being worked on and are stated here rather than hidden:
 ```
 backend/    FastAPI backend: ingestion, retrieval, answers, voice
   app/      parser, chunker, contextualizer, indexer, retriever, answerer, voice, api, library
-  eval/     answer-quality evaluation harness and question set
+  eval/     answer-quality evaluation harness
   tests/    unit tests
   scripts/  sample-PDF generators, API key smoke test
 frontend/   React + Vite app

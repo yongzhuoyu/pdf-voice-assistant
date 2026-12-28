@@ -17,9 +17,6 @@ backend/data/*.index
 backend/data/docs/
 backend/storage/
 
-# real books downloaded for demo/eval (third-party licences; not redistributed)
-samples/external/
-
 # Node / frontend
 frontend/node_modules/
 frontend/dist/

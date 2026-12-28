@@ -32,8 +32,7 @@ Run (index is built fresh from the sample PDF, so it works from a clean checkout
     cd backend && .venv/bin/python -m eval.run_eval
 
 Cost note: this makes one generation call + two judge calls per question, on top
-of a one-time contextualization of the sample book. The sample is small, so a
-full run is a few cents.
+of a one-time contextualization of the sample book named in qa_set.json.
 """
 
 from __future__ import annotations
@@ -58,7 +57,7 @@ QA_PATH = EVAL_DIR / "qa_set.json"
 RESULTS_PATH = EVAL_DIR / "results.json"
 
 # Dedicated Chroma collection id so the eval never collides with uploaded books.
-EVAL_DOC_ID = "eval-lighthouses"
+EVAL_DOC_ID = "eval"
 
 
 # --- Pipeline setup -------------------------------------------------------
@@ -125,6 +124,12 @@ def judge_faithfulness(client, answer, passages_text) -> tuple[int, str]:
 # --- Eval loop ------------------------------------------------------------
 
 def run() -> dict:
+    if not QA_PATH.exists():
+        sys.exit(
+            f"No question set at {QA_PATH}. The earlier set (a synthetic lighthouse "
+            "book) was retired because it could not tell good retrieval from bad; "
+            "a harder set over the sample books in samples/ is still to be written."
+        )
     qa = json.loads(QA_PATH.read_text(encoding="utf-8"))
     pdf_path = config.BACKEND_DIR.parent / qa["source_pdf"]
     if not pdf_path.exists():

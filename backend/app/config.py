@@ -21,8 +21,6 @@ load_dotenv(BACKEND_DIR / ".env")
 # indexes) — all machine-generated and gitignored. Demo/test PDFs live in the
 # top-level samples/ folder, the single place a human adds books from.
 DATA_DIR = BACKEND_DIR / "data"
-SAMPLES_DIR = BACKEND_DIR.parent / "samples"
-TEST_PDF = SAMPLES_DIR / "sherlock-holmes.pdf"   # the fixture used by the tests
 CHROMA_DIR = DATA_DIR / "chroma"  # gitignored; created on first index
 
 # --- Document ---

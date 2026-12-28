@@ -27,7 +27,7 @@ from app import config
 from app.chunker import ChunkedBook, ChildChunk
 from app.contextualizer import embedding_text
 
-_DEFAULT_COLLECTION = "sherlock_children"
+_DEFAULT_COLLECTION = "default_children"
 
 
 def _collection_name(document_id: str | None) -> str:

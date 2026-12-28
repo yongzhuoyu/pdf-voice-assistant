@@ -24,10 +24,11 @@ Fast, deterministic, no network or API keys. They cover the two stages where a
 subtle bug would silently degrade every downstream answer: **chapter detection**
 and **chunking**.
 
-**Parser (8 tests)** — detects exactly the right number of chapters, keeps them
+**Parser (9 tests)** — detects exactly the right number of chapters, keeps them
 in order, produces contiguous page ranges that cover the book, reassembles
-headings that wrap across lines, and does *not* mistake scene-break numerals for
-chapter headings.
+headings that wrap across lines, keeps apostrophes in titles, keeps each
+chapter's text inside that chapter, and does *not* mistake scene-break numerals
+for chapter headings.
 
 **Chunker (6 tests)** — every child chunk links back to a real parent, child
 page numbers fall within their chapter's range, chunk sizes land near the target,
@@ -40,8 +41,12 @@ Run them:
 cd backend && .venv/bin/python -m pytest -q
 ```
 
-Expected: **14 passed**. A session-scoped fixture parses and chunks the bundled
-book once and shares it across tests, so the suite stays fast.
+Expected: **15 passed** in well under a second. The tests don't use a real
+book: `tests/conftest.py` builds a small synthetic PDF (4 chapters, 10 pages)
+that contains exactly the tricky cases — a body-font "II." scene break inside
+chapter I, a heading that wraps onto two lines, an apostrophe — and every
+sentence names its chapter, so each test knows the right answer. A
+session-scoped fixture parses and chunks it once and shares it across tests.
 
 ---
 
@@ -110,53 +115,17 @@ opaque.
 
 ### The question set
 
-`eval/qa_set.json` holds 12 hand-written questions over the bundled 12-chapter
-sample book: 10 in-scope (each with a reference answer and the chapter that
-contains it) and 2 out-of-scope (plausible-sounding but unanswerable, to test
-refusal).
+**There is none at the moment, deliberately.** The first set — 12 questions
+over a synthetic 12-chapter lighthouse book — scored 100% on every metric, but
+it could not tell good retrieval from bad: the book had only about 12 chunks
+(so returning 5 of them includes the right chapter by chance about 42% of the
+time), every question contained a unique proper noun that keyword search finds
+trivially, recall was checked per chapter rather than per passage, and the
+judge was the same model as the generator. It was removed together with that
+book.
 
-### Running it
-
-```bash
-cd backend && .venv/bin/python -m eval.run_eval
-```
-
-The harness builds a fresh index from the sample PDF (so it works from a clean
-checkout), runs every question, scores it, prints a summary, and writes full
-per-question results to `eval/results.json`. It needs the Anthropic key set.
-
-### Results
-
-The most recent run scored:
-
-```
-====================================================
-ANSWER-QUALITY EVALUATION
-====================================================
-In-scope questions     : 10
-Out-of-scope questions : 2
-----------------------------------------------------
-Context recall         : 100%
-Answer correctness     : 100%
-Faithfulness           : 100%
-Out-of-scope accuracy  : 100%
-====================================================
-```
-
-In every in-scope question, the chapter containing the answer was retrieved — and
-in each case it ranked **first** among the retrieved passages, which is stronger
-evidence than recall alone: the pipeline is not just including the right passage,
-it is ranking it at the top.
-
-### Honest reading of the numbers
-
-A perfect score should be read with the corpus in mind. The sample book was
-written to be a clean test bed — 12 single-page, self-contained chapters, each
-with distinct, concrete facts — so it is a *favorable* case, not proof the system
-is flawless on arbitrary PDFs. What the run genuinely demonstrates is that the
-full pipeline (contextualization, hybrid search, RRF, reranking, grounded
-generation, and out-of-scope refusal) works end-to-end and that no stage is
-silently broken. A harder evaluation set — longer chapters, questions whose
-answers span multiple chapters, near-duplicate distractor passages — is the
-natural next step to find the pipeline's actual ceiling, and the harness is built
-to take a larger `qa_set.json` without code changes.
+The replacement will run over the two real books in `samples/` with harder
+questions, passage-level labels, an ablation of each retrieval stage, a
+long-context baseline, and a judge from a different model. The harness
+(`eval/run_eval.py`) is unchanged and takes a new `eval/qa_set.json` without
+code changes; until one exists it exits with a message.
