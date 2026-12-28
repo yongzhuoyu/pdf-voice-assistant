@@ -77,7 +77,8 @@ cd backend
 python3.12 -m venv .venv          # use 3.12 explicitly; macOS's default python3 may be 3.9
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env              # then add your two keys to .env
-.venv/bin/python -m uvicorn app.api:app --port 8000
+source .venv/bin/activate
+fastapi dev --reload-dir app     # API on http://localhost:8000; restarts when app/ code changes
 ```
 
 The first start downloads the reranker model weights, so it takes a moment.

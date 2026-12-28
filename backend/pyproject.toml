@@ -1,0 +1,5 @@
+# Only used to tell the `fastapi` command where the app lives, so that
+# `fastapi dev` (development, auto-reload) and `fastapi run` need no arguments.
+# Dependencies are still listed in requirements.txt.
+[tool.fastapi]
+entrypoint = "app.api:app"

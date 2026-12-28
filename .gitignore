@@ -17,6 +17,9 @@ backend/data/*.index
 backend/data/docs/
 backend/storage/
 
+# real books downloaded for demo/eval (third-party licences; not redistributed)
+samples/external/
+
 # Node / frontend
 frontend/node_modules/
 frontend/dist/
@@ -35,3 +38,5 @@ CLAUDE.local.md
 .claude/settings.local.json
 .claude/agent-memory-local/
 .claude/skills/mock-interview/
+# symlink into backend/.venv (FastAPI's official agent skill)
+.claude/skills/fastapi

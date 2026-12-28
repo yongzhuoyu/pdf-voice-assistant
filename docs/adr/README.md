@@ -17,6 +17,7 @@ point of an ADR is to preserve the reasoning as it was at the time.
 | [0004](./0004-hybrid-search-rrf-rerank.md) | Hybrid search + RRF + cross-encoder rerank | Accepted |
 | [0005](./0005-grounded-answers-native-citations.md) | Grounded answers with native citations | Accepted |
 | [0006](./0006-deepgram-voice-chroma-store.md) | Deepgram for voice, Chroma for the vector store | Accepted |
+| [0007](./0007-practise-mode-learning-principles.md) | Practise mode follows evidence from learning research | Accepted |
 
 ## Why these and not others
 

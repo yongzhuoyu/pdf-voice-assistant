@@ -1,4 +1,4 @@
-# --- Core RAG pipeline (Day 1) ---
+# --- Core RAG pipeline ---
 anthropic>=0.69          # Claude API: contextualizer + grounded generation w/ native citations
 chromadb>=0.5            # local vector store (embeddings + dense search)
 rank-bm25>=0.2.2         # BM25 lexical search (the hybrid-search other half)
@@ -11,11 +11,10 @@ pdfplumber>=0.11         # per-character font sizes, for font-based chapter dete
 # --- Config / plumbing ---
 python-dotenv>=1         # load ANTHROPIC_API_KEY (and later DEEPGRAM_API_KEY) from .env
 
-# --- API + voice (Day 2) ---
-fastapi>=0.115
-uvicorn[standard]>=0.30
+# --- API + voice ---
+fastapi[standard]>=0.169  # FastAPI + uvicorn server + the `fastapi dev`/`fastapi run` CLI
 python-multipart>=0.0.9  # FastAPI file uploads (audio in)
 httpx>=0.27              # Deepgram REST calls (ASR/TTS); also an anthropic dep
 
-# --- Testing (a graded deliverable) ---
+# --- Testing ---
 pytest>=8
