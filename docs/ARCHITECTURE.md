@@ -140,7 +140,8 @@ sequenceDiagram
 
 The four ingestion stages, in order:
 
-1. **Chapter detection (`parser.py`).** Three methods, tried in order
+1. **Chapter detection (`parser.py`).** Running headers and printed page
+   numbers are removed first. Then three methods, tried in order
    ([ADR-0008](./adr/0008-chapter-detection-outline-first.md)):
    - **The PDF's outline** (its bookmarks): exact chapter titles and start
      pages, chosen by the publisher. "Contents" and "Index" entries are

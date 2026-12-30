@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import re
 import statistics
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 
 import pdfplumber
 from pypdf import PdfReader
@@ -31,6 +33,9 @@ _HEADING_SIZE_MARGIN = 4.0
 
 # Size of each section when a PDF has neither an outline nor headings.
 _PAGE_BLOCK_SIZE = 20
+
+# A page number at the start or end of a line: "82  3 • Objects", "Page 5 of 90".
+_EDGE_NUMBER_RE = re.compile(r"^(\d+)\b|\b(\d+)(?:\s+of\s+\d+)?$")
 
 # Placeholder titles some PDF generators put in the metadata.
 _JUNK_TITLES = {"(anonymous)", "untitled", "unknown"}
@@ -68,6 +73,7 @@ def parse_pdf(pdf_path: str | Path, *, fallback_title: str | None = None) -> Par
     pages = [page.extract_text() or "" for page in reader.pages]
     if not any(text.strip() for text in pages):
         raise ValueError("this PDF has no readable text; it may be a scan (images of pages).")
+    pages = _without_running_lines(pages)
 
     structure = "outline"
     starts = _starts_from_outline(reader)
@@ -81,6 +87,47 @@ def parse_pdf(pdf_path: str | Path, *, fallback_title: str | None = None) -> Par
     chapters = _build_chapters(starts, pages)
     title = _book_title(reader, pdf_path, fallback_title)
     return ParsedBook(title=title, chapters=chapters, n_pages=len(pages), structure=structure)
+
+
+def _without_running_lines(pages: list[str]) -> list[str]:
+    """Remove headers, footers and printed page numbers from each page's text.
+
+    Otherwise they land in the middle of sentences that continue overleaf.
+    """
+    lines = [[line for line in text.split("\n") if line.strip()] for text in pages]
+
+    # The same line at the edge of a quarter of all pages, e.g. a web address.
+    edges = Counter(line.strip() for page in lines for line in {*page[:2], *page[-2:]})
+    repeated = {line for line, count in edges.items() if count >= max(3, len(pages) / 4)}
+    lines = [_strip_edges(page, lambda line: line.strip() in repeated) for page in lines]
+
+    # Printed numbers run a fixed distance behind the PDF's own page count
+    # (front matter is often unnumbered). Find that distance, then remove an
+    # edge line only if it carries the number expected on that very page.
+    offsets = Counter(
+        i - number for i, page in enumerate(lines)
+        for number in {n for line in page[:1] + page[-1:] for n in _edge_numbers(line)}
+    )
+    offset, count = offsets.most_common(1)[0] if offsets else (0, 0)
+    if count >= max(3, len(pages) / 2):
+        lines = [_strip_edges(page, lambda line, i=i: i - offset in _edge_numbers(line), limit=1)
+                 for i, page in enumerate(lines)]
+
+    return ["\n".join(page) for page in lines]
+
+
+def _strip_edges(lines: list[str], is_running: Callable[[str], bool], limit: int = 2) -> list[str]:
+    """Drop up to `limit` matching lines from the top and from the bottom."""
+    for _ in range(limit):
+        if lines and is_running(lines[0]):
+            lines = lines[1:]
+        if lines and is_running(lines[-1]):
+            lines = lines[:-1]
+    return lines
+
+
+def _edge_numbers(line: str) -> set[int]:
+    return {int(a or b) for a, b in _EDGE_NUMBER_RE.findall(line.strip())}
 
 
 # A chapter start: (0-based start page, number, title, keep?). Entries with

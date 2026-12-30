@@ -3,7 +3,7 @@
 import pytest
 from pypdf import PdfWriter
 
-from app.parser import _split_label, parse_pdf
+from app.parser import _split_label, _without_running_lines, parse_pdf
 
 
 # --- headings path (test_pdf has no outline) ---
@@ -111,3 +111,21 @@ def test_pdf_without_text_is_rejected_with_a_reason(tmp_path):
     writer.write(str(path))
     with pytest.raises(ValueError, match="no readable text"):
         parse_pdf(path)
+
+
+# --- running headers and footers ---
+
+def test_running_headers_and_page_numbers_are_removed():
+    pages = []
+    for i in range(20):
+        printed = i - 3  # the printed numbers start after three unnumbered pages
+        body = f"Body of page {i}.\nThe loop ran {i} times and printed\n46"
+        footer = f"{printed}     3 • Objects" if i % 2 else f"3.{i} • A section title     {printed}"
+        pages.append(f"{body}\n{footer}\nFree at example.org" if printed > 0 else body)
+    cleaned = _without_running_lines(pages)
+    assert cleaned == [f"Body of page {i}.\nThe loop ran {i} times and printed\n46" for i in range(20)]
+
+
+def test_pages_without_running_lines_are_unchanged():
+    pages = [f"Page {i} has text.\nTRY IT" if i % 8 == 0 else f"Page {i} has text." for i in range(1, 33)]
+    assert _without_running_lines(pages) == pages

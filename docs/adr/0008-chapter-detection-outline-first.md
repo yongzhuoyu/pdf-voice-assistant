@@ -40,6 +40,13 @@ label is stored only when the book gives one ("Chapter 1 Statements" →
 number "1"); Pro Git's unnumbered chapters and its appendices get none, and
 the UI then shows the title and pages without a "Chapter N".
 
+Before chunking, **running headers, footers and printed page numbers are
+removed**, because they otherwise land inside sentences that continue on the
+next page. A line at the edge of a page goes if the same line is at the edge of
+a quarter of all pages, or if it carries that page's printed number. The parser
+works out how far the printed numbers lag behind the PDF's own count, so a line
+that merely ends in some other number is kept.
+
 ## Consequences
 
 - Both sample books parse, from their outlines, in about 1.5 s each (20 and 18
