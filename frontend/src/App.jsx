@@ -34,6 +34,7 @@ export default function App() {
 
   const recorder = useRecorder();
   const audioRef = useRef(null);
+  const requestRef = useRef(0);  // number of the latest question; older answers are ignored
 
   useEffect(() => {
     let cancelled = false;
@@ -42,8 +43,6 @@ export default function App() {
       if (cancelled) return;
       setBackendUp(up);
       setDocs(list);
-      // Only fetch the active document if the library actually has a ready one —
-      // calling /document on an empty library would 409 (no document yet).
       const hasReady = list.some((d) => d.status === "ready");
       if (hasReady) {
         const d = await getDocument();
@@ -54,24 +53,28 @@ export default function App() {
         }
       }
       setLibraryLoaded(true);
+      // Pick up a book that was still being prepared when the page was reloaded.
+      const indexing = list.find((d) => d.status === "indexing");
+      if (indexing) pollIndexing(indexing.id);
     })();
     return () => {
       cancelled = true;
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs once, on load
   }, []);
 
   // Return to the fresh ask state (clears the current answer; keeps the book).
   function resetToHome() {
-    stopAudio();
+    cancelQuestion();
     setResult(null);
     setQuestion("");
     setError("");
-    setStatus("");
   }
 
   // Switch the active book.
   async function selectDocument(id) {
     if (id === activeId) return;
+    cancelQuestion();
     setResult(null);
     setError("");
     const d = await getDocument(id);
@@ -101,6 +104,7 @@ export default function App() {
       if (next) {
         await selectDocument(next.id);
       } else {
+        cancelQuestion();
         setDoc(null);
         setActiveId(null);
         setResult(null);
@@ -114,8 +118,8 @@ export default function App() {
   async function handleUpload(file) {
     setError("");
     try {
-      const { id, status, duplicate } = await uploadDocument(file);
-      if (duplicate || status === "ready") {
+      const { id, status } = await uploadDocument(file);
+      if (status === "ready") {
         // Same book already in the library — just switch to it, no re-index.
         const fresh = await listDocuments();
         setDocs(fresh);
@@ -164,6 +168,7 @@ export default function App() {
     if (!recorder.recording) {
       setError("");
       setResult(null);
+      stopAudio();  // or the microphone would pick up the previous answer
       await recorder.start();
       return;
     }
@@ -176,25 +181,40 @@ export default function App() {
   }
 
   async function run(work) {
+    const request = ++requestRef.current;
+    const isLatest = () => request === requestRef.current;
+    stopAudio();
     setLoading(true);
     setError("");
     setResult(null);
     try {
       const data = await work();
+      if (!isLatest()) return;
       setResult(data);
       if (data.audio_base64) playAnswer(data.audio_base64, data.audio_mime);
     } catch (err) {
-      setError(err.message || "Something went wrong.");
+      if (isLatest()) setError(err.message || "Something went wrong.");
     } finally {
-      setLoading(false);
-      setStatus("");
+      if (isLatest()) {
+        setLoading(false);
+        setStatus("");
+      }
     }
+  }
+
+  // Drop the question in progress, so its answer can't appear under another book.
+  function cancelQuestion() {
+    requestRef.current += 1;
+    stopAudio();
+    setLoading(false);
+    setStatus("");
   }
 
   function playAnswer(b64, mime = "audio/mpeg") {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
     if (audioRef.current) {
+      if (audioRef.current.src) URL.revokeObjectURL(audioRef.current.src);
       audioRef.current.src = url;
       audioRef.current.play().then(() => setPlaying(true)).catch(() => {});
     }
@@ -212,11 +232,11 @@ export default function App() {
   }
 
   const showEmpty = !result && !error && !loading && !recorder.recording;
-  // No book in the library and none indexing: prompt the user to add one.
-  // Keyed on the documents list (the reliable signal), not on /document.
+  // No usable book and none indexing: prompt the user to add one. Failed
+  // uploads stay in the list, so its length alone is not enough.
   const [libraryLoaded, setLibraryLoaded] = useState(false);
   const noLibrary =
-    backendUp && libraryLoaded && docs.length === 0 && !uploading;
+    backendUp && libraryLoaded && !docs.some((d) => d.status === "ready") && !uploading;
 
   return (
     <div className="app">
@@ -254,7 +274,7 @@ export default function App() {
           </section>
         )}
 
-        {!noLibrary && (
+        {doc && (
         <section className="ask-area">
           <h2 className="ask-prompt">
             Ask a question{doc?.title ? <> about <em>{doc.title}</em></> : ""}.
@@ -302,7 +322,7 @@ export default function App() {
           <p className="notice error">{error || recorder.error}</p>
         )}
 
-        {!noLibrary && showEmpty && (
+        {doc && showEmpty && (
           <Examples
             examples={doc?.questions?.length ? doc.questions : FALLBACK_EXAMPLES}
             onPick={(q) => ask(q)}
@@ -465,7 +485,7 @@ function IndexingBanner({ uploading }) {
         <div className="indexing-fill" style={{ width: `${pct}%` }} />
       </div>
       <p className="indexing-stage">
-        {uploading.stage} — this can take several minutes for a full-length book.
+        {uploading.stage} — this can take a minute or more for a full-length book.
       </p>
     </div>
   );
@@ -565,7 +585,7 @@ function Answer({ result, playing, onStop, onReplay, hasAudio }) {
                 <span className="cite-num">{i + 1}</span>
                 <div className="cite-body">
                   <p className="cite-head">
-                    <span className="cite-title">{toTitleCase(c.chapter_title)}</span>
+                    <span className="cite-title">{c.chapter_title}</span>
                     <span className="cite-loc">{locationLabel(c)}</span>
                   </p>
                   {c.quoted_text && (
@@ -591,11 +611,6 @@ function locationLabel(c) {
       ? `page ${c.start_page}`
       : `pages ${c.start_page}–${c.end_page}`;
   return c.chapter_number ? `Chapter ${c.chapter_number}, ${pages}` : pages;
-}
-
-// "THE ROBIN" -> "The Robin"
-function toTitleCase(s) {
-  return s.toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
 // Show the quote in full when it's short; otherwise truncate cleanly at a word

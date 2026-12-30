@@ -42,7 +42,7 @@ Pipeline: **ASR → retrieve → grounded generation → TTS**.
 | `backend/app/config.py` | Every model name, limit and tuning knob |
 | `frontend/src/` | React + Vite. `App.jsx` (one large component — to be split), `api.js`, `useRecorder.js` |
 | `backend/eval/` | Answer-quality harness (`run_eval.py`, `qa_set.json`) |
-| `docs/` | `ARCHITECTURE.md`, `TESTING.md`, `AI_WORKFLOW.md`, ADRs 0001–0006 |
+| `docs/` | `ARCHITECTURE.md`, `TESTING.md`, `AI_WORKFLOW.md`, ADRs 0001–0008 |
 
 Why each choice was made is in `docs/adr/`. Read the relevant ADR before
 changing a design decision, and write a new ADR when you make one.
@@ -132,42 +132,36 @@ index both books beforehand; don't upload live.
 ## Status
 
 **Working:** upload → index → Ask by text or voice, with citations and
-out-of-scope detection. 27 unit tests pass (parser, chunker, answerer, API) on a synthetic
-fixture.
+out-of-scope detection. 35 unit tests pass.
 
-**Known bugs — Phase 1 fixes, in this order:**
+**End-to-end check, 2026-12-30** (OpenStax book, real browser and services):
+460 passages indexed in 61 s; 11 questions answered in 2.5–7 s; all 31
+citations found on the page they name; voice round trip 11.9 s. Pro Git parses
+(20 chapters) but has not been indexed since the parser changed.
 
-1. ~~Wrong citation pages~~ — **fixed 2026-12-30**: the chunker searched for
-   whitespace-collapsed text in raw text and fell back to the chapter's first
-   page; it now records each word's page and reads pages from word positions.
-   On Pro Git, 462 of 743 children (62%) had cited a different page.
-2. ~~`/voice` blocks the server~~ — **fixed 2026-12-30**: `/voice` and
-   `POST /documents` were `async def` but made only blocking calls, so they
-   froze the event loop; both are plain `def` now and run in FastAPI's
-   thread pool. A test checks `/health` answers while `/voice` is busy.
-3. ~~Citations lose precision~~ — **fixed 2026-12-30**: citations now cite
-   the page(s) of the quoted span, from Claude's character offsets and each
-   parent's `page_breaks` (before, nearly every citation showed the parent's
-   2–3 page range); titles sent to Claude use printed 1-based pages and omit
-   an empty chapter number.
-4. ~~Docs overclaim~~ — **fixed 2026-12-30**: "parallel" search corrected in
-   `retriever.py` and ADR 0004; orphaned-job "recovery" corrected in
-   ARCHITECTURE.md; diagrams checked against the code and all six render.
-5. ~~Chapter detection only recognised Roman-numeral headings~~ — **fixed
-   2026-12-30**: outline → headings → page blocks (ADR 0008). Both sample
-   books parse from their outlines in ~1.5 s.
-6. **Meaning search ignores the end of most passages.** Chroma's default
+**Fixed in Phase 1:** chapter detection (ADR 0008), citation pages and their
+precision, blocking `/voice` and upload routes, docs overclaims, scanned PDFs,
+Claude errors shown as "can't reach the server", speech for answers over 2,000
+characters, zero-score keyword matches, duplicate indexing jobs, late answers
+appearing under another book, audio playing into the microphone.
+
+**Known bugs:**
+
+1. **Meaning search ignores the end of most passages.** Chroma's default
    embedder (`all-MiniLM-L6-v2`, local) truncates input at 256 word-pieces;
    a child (~300 tokens) plus its context sentence is ~350–400, so the tail
    of most children is never embedded (verified 2026-12-30; BM25 still sees
    it). Fix: a longer-input embedder — likely Gemini `gemini-embedding-001`
    (2,048 tokens; one of the two best in Anthropic's tests) — kept
    switchable in `config.py` so Phase 5 can compare the two.
+2. **Running headers pollute the text.** Printed page numbers and headers are
+   kept, so a quote can read "...have different 3.5 • Tuple basics 81
+   mutability". Fix before paying to index Pro Git: it changes the chunks.
 
 **Reliability gaps to weigh (not all will be fixed):** no limit on concurrent
-indexing jobs; duplicate uploads start a second job; SDK default timeouts and
-retries; Anthropic errors surface as raw 500s; no audio size limit; no
-request cancellation / stale-answer race in the frontend.
+indexing jobs; SDK default timeouts; no audio size limit; a speech failure
+loses the written answer; deleting a book while it is indexing leaves files
+behind. Page numbers shown are the PDF's, not the printed ones.
 
 **No evaluation set at the moment.** The old one (a synthetic lighthouse
 book: ~12 chunks, a unique proper noun in every question, recall checked per

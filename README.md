@@ -101,7 +101,7 @@ Open the URL Vite prints (usually `http://localhost:5173`).
 
 1. **Add a book.** Upload a PDF. Two real technical books are in
    [`samples/`](samples/): *Pro Git* and OpenStax's *Introduction to Python
-   Programming*. Indexing a full book takes several minutes, so index them
+   Programming*. Indexing a full book takes a minute or more, so index them
    before you need them.
 2. **Ask.** Click the microphone and speak, or type. Try *"What does git
    rebase do?"*
@@ -130,6 +130,11 @@ Strategy and results: [docs/TESTING.md](docs/TESTING.md).
 These are being worked on and are stated here rather than hidden:
 
 - **Scanned PDFs** (images of pages, with no text layer) are not supported.
+- **Page numbers are the PDF viewer's**, counted from the first page of the
+  file; the number printed on the page can differ (page 91 of the OpenStax PDF
+  is printed as 81).
+- **Running headers and printed page numbers stay in the text**, so they
+  sometimes appear in the middle of a quote.
 - **Meaning search sees only the start of each passage.** The local embedding
   model reads at most 256 word-pieces, and most passages plus their context
   sentence are longer; keyword search still sees the whole passage.
