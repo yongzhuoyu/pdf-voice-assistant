@@ -102,7 +102,8 @@ Open the URL Vite prints (usually `http://localhost:5173`).
 
 1. **Add a book.** Upload a PDF. Two real technical books are in
    [`samples/`](samples/): *Pro Git* and OpenStax's *Introduction to Python
-   Programming*. Indexing a full book takes several minutes on Gemini's free tier, so index them
+   Programming*. Indexing a full book takes several minutes on Gemini's free tier, which also
+   allows only 1,000 passages a day (these two have 1,180), so index them
    before you need them.
 2. **Ask.** Click the microphone and speak, or type. Try *"What does git
    rebase do?"*

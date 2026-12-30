@@ -134,22 +134,21 @@ index both books beforehand; don't upload live.
 ## Status
 
 **Working:** upload → index → Ask by text or voice, with citations and
-out-of-scope detection. 49 unit tests pass.
+out-of-scope detection. 51 unit tests pass.
 
-**End-to-end check, 2026-12-30** (OpenStax book, real browser and services,
-before the Gemini and header changes): 11 questions answered in 2.5–7 s, all 31
-citations on the page they name, voice round trip 11.9 s. **To repeat** on both
-books once they are re-indexed with the current code.
+**End-to-end check, 2026-12-30** (both sample books, real browser and
+services): 21 questions, all 96 citations on the pages they name, voice round
+trip 12–16 s. Run with the **local** embedder; repeat after the switch below.
 
-**Embeddings:** Gemini (ADR 0009), verified live on the free tier (30,000
-tokens a minute, so about 5½ minutes for OpenStax).
+**Embeddings:** Gemini (ADR 0009) is the default for new books and was verified
+live on OpenStax, but the free tier's 1,000 texts a day ran out. Both books are
+on the local model for now; run `python scripts/reembed.py` after the limit
+resets (midnight Pacific), on two days or on the paid tier.
 
 **Known bugs:** none open. Phase 1 fixes are in the git history, each with a
 regression test where the behaviour can be tested.
 
-**Known limits:** page numbers shown are the PDF's, not the printed ones; if
-embedding fails after the Claude step, uploading again pays for that step
-again; questions share Gemini's per-minute limit with any indexing in progress.
+**Known limits:** page numbers shown are the PDF's, not the printed ones; questions share Gemini's per-minute limit with any indexing in progress.
 
 **No evaluation set at the moment.** The old one (a synthetic lighthouse
 book: ~12 chunks, a unique proper noun in every question, recall checked per

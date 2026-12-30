@@ -55,14 +55,16 @@ numbers and leave out an empty chapter number.
 share a word with the question; only ALL-CAPS titles are recased; several
 requests can open the vector database at the same moment.
 
-**Library (1 test)** — books are indexed one at a time.
+**Library (2 tests)** — books are indexed one at a time, and retrying a failed
+book reuses the context sentences already paid for.
 
 **Voice (1 test)** — a long answer is sent to speech in pieces within
 Deepgram's 2,000-character limit, with nothing lost.
 
-**Embedder (7 tests)** — with stubs in place of Gemini: passages go out in
+**Embedder (8 tests)** — with stubs in place of Gemini: passages go out in
 batches that fit the free tier's limit and come back in order; questions and passages use different task
-types; a rejected key and an unreachable server give readable errors; an index
+types; a rejected key, a used-up daily limit and an unreachable server give
+readable errors; an index
 is always searched with the model that built it; and a missing key stops
 indexing before any paid Claude call.
 

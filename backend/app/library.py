@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import shutil
 import threading
@@ -33,12 +34,14 @@ from typing import Callable
 
 from app import config
 from app.parser import parse_pdf
-from app.chunker import chunk_book
+from app.chunker import ChunkedBook, chunk_book
 from app.contextualizer import contextualize
 from app.embedder import get_embedder
 from app.indexer import build_index, chroma_client, load_index
 from app.store import save_chunks, load_chunks, document_info
 from app.suggestions import generate_starter_questions
+
+_log = logging.getLogger(__name__)
 
 DOCS_DIR = config.DATA_DIR / "docs"
 REGISTRY_PATH = DOCS_DIR / "registry.json"
@@ -153,10 +156,17 @@ def delete_document(doc_id: str) -> bool:
 
 def create_document(pdf_bytes: bytes, filename: str, title: str | None = None) -> str:
     """
-    Register a new document and save its PDF. Returns the new document id.
+    Register a new document and save its PDF. Returns the document id.
     Indexing is started separately (build_document), typically in a thread.
+
+    A PDF whose indexing failed before keeps its id, so the retry can reuse the
+    work already saved.
     """
     content_hash = hashlib.sha256(pdf_bytes).hexdigest()
+    for rec in list_documents():
+        if rec.content_hash == content_hash and rec.status == STATUS_FAILED:
+            update_record(rec.id, status=STATUS_INDEXING, stage="queued", progress=0.0, error="")
+            return rec.id
 
     doc_id = f"{_slugify(filename)}-{uuid.uuid4().hex[:8]}"
     ddir = _doc_dir(doc_id)
@@ -221,10 +231,11 @@ def _build_document(doc_id: str, on_progress: Callable[[str, float], None] | Non
         progress("Reading the book", 0.15)
         chunked = chunk_book(book)
 
-        progress("Studying the text", 0.25)
-        _contextualize_with_progress(book, chunked, doc_id, progress)
-
-        save_chunks(chunked, ddir / "chunks.json")
+        chunks_path = ddir / "chunks.json"
+        if not _reuse_saved_contexts(chunked, chunks_path):
+            progress("Studying the text", 0.25)
+            _contextualize_with_progress(book, chunked, doc_id, progress)
+            save_chunks(chunked, chunks_path)
 
         def on_embedded(done: int, total: int):
             progress(f"Preparing search ({done}/{total} passages)", 0.9 + 0.08 * done / total)
@@ -247,6 +258,7 @@ def _build_document(doc_id: str, on_progress: Callable[[str, float], None] | Non
             questions=questions,
         )
     except Exception as e:  # noqa: BLE001 — surface any indexing failure to the user
+        _log.exception("Indexing %s failed", doc_id)
         update_record(doc_id, status=STATUS_FAILED, stage="failed", error=str(e))
 
 
@@ -286,6 +298,21 @@ def document_info_for(doc_id: str, chunked, title: str, n_pages: int) -> dict:
 
 
 # --- internals ---
+
+def _reuse_saved_contexts(chunked: ChunkedBook, path: Path) -> bool:
+    """Copy context sentences saved by an earlier attempt, which cost Claude calls.
+
+    Returns False if there are none, or if the book is now cut differently.
+    """
+    if not path.exists():
+        return False
+    saved = load_chunks(path).children
+    if [c.text for c in saved] != [c.text for c in chunked.children]:
+        return False
+    for child, old in zip(chunked.children, saved):
+        child.context = old.context
+    return True
+
 
 def _contextualize_with_progress(book, chunked, doc_id, progress) -> None:
     """

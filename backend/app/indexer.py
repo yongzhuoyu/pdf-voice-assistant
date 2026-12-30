@@ -46,6 +46,16 @@ def chroma_client() -> chromadb.ClientAPI:
         return _clients[path]
 
 
+def index_model(document_id: str) -> str:
+    """The name of the embedding model that built a book's index."""
+    return _model_of(chroma_client().get_collection(_collection_name(document_id)))
+
+
+def _model_of(collection: chromadb.Collection) -> str:
+    # Indexes built before models were recorded all used the local one.
+    return (collection.metadata or {}).get("embed_model", config.LOCAL_EMBED_MODEL)
+
+
 def _collection_name(document_id: str | None) -> str:
     """Per-document Chroma collection. The original single book keeps its name."""
     return _DEFAULT_COLLECTION if document_id is None else f"doc_{document_id}"
@@ -105,9 +115,8 @@ class HybridIndex:
     def load_dense(self) -> None:
         self._collection = chroma_client().get_collection(self._collection_name)
         # Vectors from different models can't be compared, so questions must use
-        # the model that built this index. Older indexes, all local, have no label.
-        model = (self._collection.metadata or {}).get("embed_model", config.LOCAL_EMBED_MODEL)
-        self._embedder = get_embedder(model)
+        # the model that built this index.
+        self._embedder = get_embedder(_model_of(self._collection))
 
     # --- queries (used by retriever.py) ---
     def dense_search(self, query: str, k: int) -> list[tuple[str, float]]:

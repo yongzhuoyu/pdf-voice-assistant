@@ -55,6 +55,18 @@ def test_rejected_key_gives_a_readable_error(monkeypatch):
         embedder.GeminiEmbedder("model").embed_question("Why?")
 
 
+def test_the_daily_limit_is_named_so_nobody_waits_a_minute_for_it(monkeypatch):
+    def used_up(**_):
+        raise errors.ClientError(429, {"error": {"details": [
+            {"violations": [{"quotaId": "EmbedContentRequestsPerDayPerProject-FreeTier"}]}]}})
+
+    client = SimpleNamespace(models=SimpleNamespace(embed_content=used_up))
+    monkeypatch.setattr(embedder.config, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(embedder.genai, "Client", lambda **_: client)
+    with pytest.raises(embedder.EmbeddingError, match="daily limit"):
+        embedder.GeminiEmbedder("model").embed_question("Why?")
+
+
 def test_unreachable_gemini_gives_a_readable_error(monkeypatch):
     # The real SDK against a closed local port, to check which error it raises.
     options = types.HttpOptions(base_url="http://127.0.0.1:9")
@@ -85,6 +97,7 @@ def test_an_index_is_searched_with_the_model_that_built_it(monkeypatch, tmp_path
     monkeypatch.setattr(indexer.config, "EMBED_MODEL", "small")
     indexer.build_index(chunked, document_id="book")
     monkeypatch.setattr(indexer.config, "EMBED_MODEL", "large")
+    assert indexer.index_model("book") == "small"
     index = indexer.load_index(chunked, document_id="book")
     assert [cid for cid, _ in index.dense_search("loops", k=1)] == ["c1"]
 

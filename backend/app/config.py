@@ -55,7 +55,7 @@ RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 # the model that built it, so a change affects only books indexed afterwards
 # (scripts/reembed.py converts the existing ones).
 LOCAL_EMBED_MODEL = "all-MiniLM-L6-v2"
-EMBED_MODEL = "gemini-embedding-001"
+EMBED_MODEL = os.getenv("EMBED_MODEL", "gemini-embedding-001")
 
 # --- Voice (Deepgram) ---
 # ASR: Nova is Deepgram's most accurate general model. TTS: Aura voice.

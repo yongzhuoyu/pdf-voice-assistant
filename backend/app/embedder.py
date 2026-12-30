@@ -71,6 +71,9 @@ class GeminiEmbedder:
                 config=types.EmbedContentConfig(task_type=task, http_options=options),
             )
         except errors.APIError as e:
+            if e.code == 429 and "PerDay" in str(e.details):
+                raise EmbeddingError(
+                    "Gemini's daily limit is used up. It resets at midnight Pacific time.") from e
             if e.code == 429:
                 raise EmbeddingError(
                     "Gemini's rate limit was reached. Wait a minute and try again.") from e

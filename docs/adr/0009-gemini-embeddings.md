@@ -48,6 +48,10 @@ always searched with that one.
 - The free tier allows 30,000 tokens a minute, so passages go out in batches of
   25 and wait for the limit; the OpenStax book takes about 5½ minutes. Books
   are indexed one at a time because they share that limit.
+- It also allows only 1,000 texts a day, counting every passage and question.
+  Our two sample books have 443 and 737 passages, so they need two days, or
+  the paid tier. If the limit stops a book, adding the same PDF again continues
+  from the saved context sentences instead of paying Claude twice.
 - Paid use is cheap: at $0.15 per million tokens, a 400-page book is a few cents.
 - The key is checked before indexing starts, so a missing one fails before any
   paid Claude calls. `scripts/reembed.py` converts existing books using their
