@@ -1,5 +1,9 @@
 """Search and display helpers that need no models or API keys."""
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+from app import indexer
 from app.chunker import ChildChunk, ChunkedBook, ParentChunk
 from app.indexer import HybridIndex
 from app.store import document_info
@@ -27,3 +31,17 @@ def test_only_all_caps_titles_are_recased():
 
     assert shown("Git and Other Systems") == "Git and Other Systems"
     assert shown("THE ENGINEER'S THUMB") == "The Engineer's Thumb"
+
+
+def test_many_requests_can_open_the_database_at_once(monkeypatch, tmp_path):
+    """Just after startup, the first few requests all open it together."""
+    monkeypatch.setattr(indexer.config, "CHROMA_DIR", tmp_path)
+    together = threading.Barrier(8)
+
+    def open_database(_):
+        together.wait()
+        return indexer.chroma_client()
+
+    with ThreadPoolExecutor(8) as pool:
+        clients = list(pool.map(open_database, range(8)))
+    assert all(client is clients[0] for client in clients)

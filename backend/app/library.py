@@ -35,7 +35,8 @@ from app import config
 from app.parser import parse_pdf
 from app.chunker import chunk_book
 from app.contextualizer import contextualize
-from app.indexer import build_index, load_index
+from app.embedder import get_embedder
+from app.indexer import build_index, chroma_client, load_index
 from app.store import save_chunks, load_chunks, document_info
 from app.suggestions import generate_starter_questions
 
@@ -141,9 +142,7 @@ def delete_document(doc_id: str) -> bool:
         _save_registry(reg)
     # Drop the Chroma collection for this document.
     try:
-        import chromadb
-        client = chromadb.PersistentClient(path=str(config.CHROMA_DIR))
-        client.delete_collection(f"doc_{doc_id}")
+        chroma_client().delete_collection(f"doc_{doc_id}")
     except Exception:
         pass
     ddir = _doc_dir(doc_id)
@@ -181,7 +180,17 @@ def create_document(pdf_bytes: bytes, filename: str, title: str | None = None) -
     return doc_id
 
 
+# Two books at once would compete for the same per-minute API limits.
+_indexing_slot = threading.Lock()
+
+
 def build_document(doc_id: str, on_progress: Callable[[str, float], None] | None = None) -> None:
+    """Index a document, waiting for any other book to finish first."""
+    with _indexing_slot:
+        _build_document(doc_id, on_progress)
+
+
+def _build_document(doc_id: str, on_progress: Callable[[str, float], None] | None) -> None:
     """
     Run the full indexing pipeline for a document: parse -> chunk -> contextualize
     -> index -> persist. Updates the registry with progress and final status.
@@ -205,6 +214,8 @@ def build_document(doc_id: str, on_progress: Callable[[str, float], None] | None
     # no internal jargon (chunks, index, etc.).
     try:
         progress("Reading the book", 0.05)
+        # A missing or wrong key should fail now, not after the paid Claude calls.
+        get_embedder(config.EMBED_MODEL).embed_question("test")
         book = parse_pdf(pdf_path, fallback_title=fallback_title)
 
         progress("Reading the book", 0.15)
@@ -213,9 +224,13 @@ def build_document(doc_id: str, on_progress: Callable[[str, float], None] | None
         progress("Studying the text", 0.25)
         _contextualize_with_progress(book, chunked, doc_id, progress)
 
-        progress("Almost ready", 0.92)
         save_chunks(chunked, ddir / "chunks.json")
-        build_index(chunked, document_id=doc_id)
+
+        def on_embedded(done: int, total: int):
+            progress(f"Preparing search ({done}/{total} passages)", 0.9 + 0.08 * done / total)
+
+        progress("Preparing search", 0.9)
+        build_index(chunked, document_id=doc_id, on_progress=on_embedded)
 
         # Tailored starter questions for this book (best-effort; never fatal).
         questions = generate_starter_questions(book.title, chunked)

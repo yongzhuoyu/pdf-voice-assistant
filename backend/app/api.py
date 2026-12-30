@@ -41,6 +41,7 @@ from pydantic import BaseModel
 from pypdf import PdfReader
 
 from app import config, library, voice
+from app.embedder import EmbeddingError
 from app.retriever import Retriever, get_reranker
 from app.store import display_title
 from app.answerer import generate_answer, Answer
@@ -109,6 +110,12 @@ def claude_error(request: Request, exc: anthropic.APIError):
 
 
 @app.exception_handler(config.MissingKeyError)
+@app.exception_handler(EmbeddingError)
+def embedding_error(request: Request, exc: EmbeddingError):
+    _log.error("Gemini request failed", exc_info=exc)
+    return JSONResponse(status_code=502, content={"detail": str(exc)})
+
+
 def missing_key_error(request: Request, exc: config.MissingKeyError):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 

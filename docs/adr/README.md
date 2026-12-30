@@ -16,9 +16,10 @@ point of an ADR is to preserve the reasoning as it was at the time.
 | [0003](./0003-parent-child-chunking.md) | Parent-child chunking | Accepted |
 | [0004](./0004-hybrid-search-rrf-rerank.md) | Hybrid search + RRF + cross-encoder rerank | Accepted |
 | [0005](./0005-grounded-answers-native-citations.md) | Grounded answers with native citations | Accepted |
-| [0006](./0006-deepgram-voice-chroma-store.md) | Deepgram for voice, Chroma for the vector store | Accepted |
+| [0006](./0006-deepgram-voice-chroma-store.md) | Deepgram for voice, Chroma for the vector store | Accepted; embeddings replaced by 0009 |
 | [0007](./0007-practise-mode-learning-principles.md) | Practise mode follows evidence from learning research | Accepted |
 | [0008](./0008-chapter-detection-outline-first.md) | Chapter detection: outline first, then headings, then page blocks | Accepted |
+| [0009](./0009-gemini-embeddings.md) | Gemini embeddings, with the local model as a switch | Accepted |
 
 ## Why these and not others
 

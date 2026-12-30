@@ -32,6 +32,7 @@ Pipeline: **ASR → retrieve → grounded generation → TTS**.
 | `backend/app/parser.py` | Chapters from the PDF outline, else large-font headings, else 20-page blocks; text via pypdf |
 | `backend/app/chunker.py` | Parent (~1200 tok) / child (~300 tok) chunks with chapter + page metadata |
 | `backend/app/contextualizer.py` | Contextual Retrieval: Haiku writes one situating sentence per child; chapter text is the cached prompt prefix |
+| `backend/app/embedder.py` | Text → vectors: Gemini, or the local model via `config.EMBED_MODEL` (ADR 0009) |
 | `backend/app/indexer.py` | Chroma (dense) + BM25 over contextualised text |
 | `backend/app/retriever.py` | Dense + BM25 → RRF (k=60) → cross-encoder rerank → expand to parents → top 5 |
 | `backend/app/answerer.py` | Opus answers with native citations; `[ANSWERED]`/`[NOT_IN_BOOK]` tag for out-of-scope |
@@ -42,7 +43,7 @@ Pipeline: **ASR → retrieve → grounded generation → TTS**.
 | `backend/app/config.py` | Every model name, limit and tuning knob |
 | `frontend/src/` | React + Vite. `App.jsx` (one large component — to be split), `api.js`, `useRecorder.js` |
 | `backend/eval/` | Answer-quality harness (`run_eval.py`, `qa_set.json`) |
-| `docs/` | `ARCHITECTURE.md`, `TESTING.md`, `AI_WORKFLOW.md`, ADRs 0001–0008 |
+| `docs/` | `ARCHITECTURE.md`, `TESTING.md`, `AI_WORKFLOW.md`, ADRs 0001–0009 |
 
 Why each choice was made is in `docs/adr/`. Read the relevant ADR before
 changing a design decision, and write a new ADR when you make one.
@@ -56,6 +57,7 @@ source .venv/bin/activate                        # once per terminal
 fastapi dev --reload-dir app                     # API on :8000, restarts on app/ changes
 python -m pytest                                 # unit tests
 python scripts/smoke_test_api.py                 # quick check the Anthropic key works
+python scripts/reembed.py                        # re-embed all books after changing EMBED_MODEL
 python -m eval.run_eval                          # answer-quality eval (costs API credit)
 
 # frontend

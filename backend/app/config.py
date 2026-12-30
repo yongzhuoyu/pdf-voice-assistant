@@ -27,10 +27,15 @@ CHROMA_DIR = DATA_DIR / "chroma"  # gitignored; created on first index
 # Upload limits — guard against a runaway indexing job on an enormous PDF.
 MAX_UPLOAD_MB = 50       # reject files larger than this
 MAX_UPLOAD_PAGES = 600   # reject books with more pages than this
+MAX_AUDIO_MB = 10        # a spoken question is well under 1 MB
+
+# Seconds to wait for Claude or Gemini while a reader waits for an answer.
+ANSWER_TIMEOUT = 60
 
 # --- Keys ---
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 DEEPGRAM_API_KEY = os.getenv("DEEPGRAM_API_KEY")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 # --- Models ---
 # Most capable Claude model; has native citations for verifiable grounding.
@@ -44,6 +49,13 @@ CONTEXT_MODEL = "claude-haiku-4-5"
 CONTEXT_CONCURRENCY = 25
 # Local cross-encoder reranker (no per-query API cost).
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+
+# --- Embeddings (meaning search) ---
+# Set EMBED_MODEL to LOCAL_EMBED_MODEL to run without Gemini. Each index records
+# the model that built it, so a change affects only books indexed afterwards
+# (scripts/reembed.py converts the existing ones).
+LOCAL_EMBED_MODEL = "all-MiniLM-L6-v2"
+EMBED_MODEL = "gemini-embedding-001"
 
 # --- Voice (Deepgram) ---
 # ASR: Nova is Deepgram's most accurate general model. TTS: Aura voice.
@@ -83,3 +95,13 @@ def require_deepgram_key() -> str:
             "(see .env.example). Get a key at https://console.deepgram.com/."
         )
     return DEEPGRAM_API_KEY
+
+
+def require_gemini_key() -> str:
+    """Return the Gemini key or raise a clear error explaining how to fix it."""
+    if not GEMINI_API_KEY:
+        raise MissingKeyError(
+            "GEMINI_API_KEY is not set. Add it to backend/.env "
+            "(see .env.example). Get a key at https://aistudio.google.com/apikey."
+        )
+    return GEMINI_API_KEY

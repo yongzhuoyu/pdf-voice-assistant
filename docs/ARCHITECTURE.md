@@ -27,12 +27,14 @@ flowchart LR
 
     deepgram[Deepgram<br/>speech-to-text and text-to-speech]
     claude[Anthropic Claude<br/>contextualization + grounded answers]
+    gemini[Google Gemini<br/>embeddings]
     chroma[(Chroma<br/>local vector store)]
 
     user -->|browser| fe
     fe -->|HTTP / JSON| be
     be -->|ASR + TTS| deepgram
     be -->|contextualize + answer| claude
+    be -->|embed passages + questions| gemini
     be -->|store + search vectors| chroma
 ```
 
@@ -74,6 +76,8 @@ flowchart TB
             answerer[answerer.py<br/>grounded answer + citations]
         end
 
+        embedder[embedder.py<br/>text to vectors]
+
         suggestions[suggestions.py<br/>starter questions per book]
 
         voice[voice.py<br/>Deepgram ASR + TTS]
@@ -88,6 +92,8 @@ flowchart TB
     library --> ingest
     library --> suggestions
     ingest --> store
+    ingest --> embedder
+    retriever -->|via the index| embedder
     library -->|loads chunks + index back for the retriever| store
 ```
 
@@ -99,6 +105,7 @@ flowchart TB
 | `chunker.py` | Produces small "child" chunks for matching and larger "parent" spans for context. |
 | `contextualizer.py` | Prepends an LLM-generated situating sentence to each chunk (Anthropic Contextual Retrieval). |
 | `indexer.py` | Builds the dense (Chroma) and lexical (BM25) indexes over the contextualized text. |
+| `embedder.py` | Turns passages and questions into vectors, with Gemini or a local model. |
 | `retriever.py` | Hybrid search, Reciprocal Rank Fusion, cross-encoder reranking, parent expansion. |
 | `answerer.py` | Sends retrieved passages to Claude with native citations enabled; detects out-of-scope questions. |
 | `voice.py` | Deepgram speech-to-text and text-to-speech over REST, behind a pluggable synthesizer interface. |
@@ -119,19 +126,22 @@ sequenceDiagram
     participant API as api.py
     participant Lib as library.py (background thread)
     participant Claude as Claude (Haiku)
+    participant Gemini as Gemini (embeddings)
     participant Store as Chunk store + Chroma
 
     U->>API: POST /documents (PDF)
     API->>API: validate size + page count, dedup by content hash
-    API->>Lib: create document, start indexing thread
+    API->>Lib: create document, start indexing thread (one book at a time)
     API-->>U: 200 {id, status: indexing}
 
     Note over Lib: background thread: each step runs once, in order
     Lib->>Lib: 1. parse PDF -> chapters and pages (outline, headings or page blocks)
     Lib->>Lib: 2. chunk -> parents (~1200 tok) + children (~300 tok)
     Lib->>Claude: 3. contextualize each child (prompt caching)
-    Lib->>Store: 4. save chunks + build dense/BM25 index
-    Lib->>Claude: 5. generate starter questions for this book
+    Lib->>Store: 4. save chunks
+    Lib->>Gemini: 5. embed each contextualized child
+    Lib->>Store: 6. store the vectors
+    Lib->>Claude: 7. generate starter questions for this book
     Lib->>Lib: mark document ready
 
     U->>API: GET /documents/{id} (polling)
@@ -171,7 +181,9 @@ The four ingestion stages, in order:
 
 4. **Indexing (`indexer.py`).** The contextualized text is written into both a
    Chroma vector collection (for semantic search) and an in-memory BM25 index
-   (for keyword search).
+   (for keyword search). The vectors come from Gemini (`embedder.py`), which
+   reads a whole passage; the local alternative reads only its first 256
+   word-pieces. See [ADR-0009](./adr/0009-gemini-embeddings.md).
 
 ---
 
@@ -187,6 +199,7 @@ sequenceDiagram
     participant API as api.py
     participant DG as Deepgram
     participant R as retriever.py
+    participant G as Gemini
     participant A as answerer.py (Claude)
 
     U->>API: POST /voice (audio) or /ask (text)
@@ -195,6 +208,8 @@ sequenceDiagram
         DG-->>API: question text
     end
     API->>R: retrieve(question)
+    R->>G: embed the question
+    G-->>R: vector
     R->>R: dense + BM25 -> RRF -> rerank -> expand to parents
     R-->>API: top-k parent passages
     API->>A: generate_answer(question, passages)

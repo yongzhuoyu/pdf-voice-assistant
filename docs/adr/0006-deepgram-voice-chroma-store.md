@@ -1,6 +1,6 @@
 # 0006 — Deepgram for voice, Chroma for the vector store
 
-**Status:** Accepted
+**Status:** Accepted; the embedding model was replaced by [0009](./0009-gemini-embeddings.md)
 **Date:** 2026-06-25
 
 ## Context

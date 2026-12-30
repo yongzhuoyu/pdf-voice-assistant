@@ -1,6 +1,8 @@
 # --- Core RAG pipeline ---
 anthropic>=0.69          # Claude API: contextualizer + grounded generation w/ native citations
-chromadb>=0.5            # local vector store (embeddings + dense search)
+chromadb>=0.5            # local vector store + a bundled offline embedding model
+google-genai>=3          # Gemini embeddings for meaning search
+httpx2>=2                # the Gemini SDK's HTTP client; we catch its network errors
 rank-bm25>=0.2.2         # BM25 lexical search (the hybrid-search other half)
 sentence-transformers>=3 # local cross-encoder reranker (no API cost per query)
 

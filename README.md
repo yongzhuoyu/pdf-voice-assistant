@@ -68,8 +68,9 @@ choice: [docs/adr/](docs/adr/).
 ## Quickstart
 
 **Prerequisites:** Python **3.12+**, Node 18+, an
-[Anthropic](https://console.anthropic.com/) API key and a
-[Deepgram](https://console.deepgram.com/) API key.
+[Anthropic](https://console.anthropic.com/) API key, a
+[Deepgram](https://console.deepgram.com/) API key and a
+[Gemini](https://aistudio.google.com/apikey) API key.
 
 ### Backend
 
@@ -77,7 +78,7 @@ choice: [docs/adr/](docs/adr/).
 cd backend
 python3.12 -m venv .venv          # use 3.12 explicitly; macOS's default python3 may be 3.9
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env              # then add your two keys to .env
+cp .env.example .env              # then add your three keys to .env
 source .venv/bin/activate
 fastapi dev --reload-dir app     # API on http://localhost:8000; restarts when app/ code changes
 ```
@@ -101,7 +102,7 @@ Open the URL Vite prints (usually `http://localhost:5173`).
 
 1. **Add a book.** Upload a PDF. Two real technical books are in
    [`samples/`](samples/): *Pro Git* and OpenStax's *Introduction to Python
-   Programming*. Indexing a full book takes a minute or more, so index them
+   Programming*. Indexing a full book takes several minutes on Gemini's free tier, so index them
    before you need them.
 2. **Ask.** Click the microphone and speak, or type. Try *"What does git
    rebase do?"*
@@ -133,11 +134,9 @@ These are being worked on and are stated here rather than hidden:
 - **Page numbers are the PDF viewer's**, counted from the first page of the
   file; the number printed on the page can differ (page 91 of the OpenStax PDF
   is printed as 81).
-- **Running headers and printed page numbers stay in the text**, so they
-  sometimes appear in the middle of a quote.
-- **Meaning search sees only the start of each passage.** The local embedding
-  model reads at most 256 word-pieces, and most passages plus their context
-  sentence are longer; keyword search still sees the whole passage.
+- **Your text is sent to outside services:** passages to Anthropic and Google,
+  and answers to Deepgram for speech. On Gemini's free tier, Google may use it
+  to improve its products.
 - **There is no evaluation set yet.** The first one used a short, easy sample
   book and could not tell good retrieval from bad, so it was retired; a harder
   one over the two sample books is in progress.
@@ -157,10 +156,10 @@ These are being worked on and are stated here rather than hidden:
 
 ```
 backend/    FastAPI backend: ingestion, retrieval, answers, voice
-  app/      parser, chunker, contextualizer, indexer, retriever, answerer, voice, api, library
+  app/      parser, chunker, contextualizer, embedder, indexer, retriever, answerer, voice, api, library
   eval/     answer-quality evaluation harness
   tests/    unit tests
-  scripts/  sample-PDF generators, API key smoke test
+  scripts/  API key smoke test, re-embedding existing books
 frontend/   React + Vite app
 samples/    demo PDFs
 docs/       architecture, ADRs, testing, AI workflow
