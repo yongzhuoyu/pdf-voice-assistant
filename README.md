@@ -129,11 +129,10 @@ Strategy and results: [docs/TESTING.md](docs/TESTING.md).
 
 These are being worked on and are stated here rather than hidden:
 
-- **Chapter detection** currently expects headings like `IV. TITLE` set in a
-  larger font. Books with headings such as "Chapter 4" or "1. Introduction",
-  and scanned PDFs, are not yet supported — which currently includes both
-  sample books.
-- **Citation pages** can be wrong for passages in multi-page chapters.
+- **Scanned PDFs** (images of pages, with no text layer) are not supported.
+- **Meaning search sees only the start of each passage.** The local embedding
+  model reads at most 256 word-pieces, and most passages plus their context
+  sentence are longer; keyword search still sees the whole passage.
 - **There is no evaluation set yet.** The first one used a short, easy sample
   book and could not tell good retrieval from bad, so it was retired; a harder
   one over the two sample books is in progress.

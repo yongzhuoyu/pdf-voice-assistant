@@ -77,7 +77,7 @@ def generate_answer(question: str, passages: list[RetrievedPassage]) -> Answer:
         documents.append({
             "type": "document",
             "source": {"type": "text", "media_type": "text/plain", "data": p.text},
-            "title": f"{p.chapter_number}. {p.chapter_title} (pages {p.start_page}-{p.end_page})",
+            "title": _source_title(p),
             "citations": {"enabled": True},
         })
 
@@ -102,12 +102,13 @@ def generate_answer(question: str, passages: list[RetrievedPassage]) -> Answer:
             if idx is None or idx >= len(passages):
                 continue
             p = passages[idx]
+            start_page, end_page = _cited_pages(p, cit)
             citations.append(Citation(
                 quoted_text=getattr(cit, "cited_text", ""),
                 chapter_number=p.chapter_number,
                 chapter_title=p.chapter_title,
-                start_page=p.start_page,
-                end_page=p.end_page,
+                start_page=start_page,
+                end_page=end_page,
             ))
 
     answer_text = "".join(text_parts).strip()
@@ -129,3 +130,29 @@ def generate_answer(question: str, passages: list[RetrievedPassage]) -> Answer:
     out_of_scope = tagged_out_of_scope and not citations
 
     return Answer(text=answer_text, citations=citations, out_of_scope=out_of_scope)
+
+
+def _source_title(p: RetrievedPassage) -> str:
+    """The passage's title as Claude sees it, with 1-based pages as printed."""
+    chapter = f"Chapter {p.chapter_number}: {p.chapter_title}" if p.chapter_number else p.chapter_title
+    if p.start_page == p.end_page:
+        return f"{chapter}, page {p.start_page + 1}"
+    return f"{chapter}, pages {p.start_page + 1}–{p.end_page + 1}"
+
+
+def _cited_pages(p: RetrievedPassage, citation) -> tuple[int, int]:
+    """The pages (0-based) the quoted span sits on, not the whole passage's range."""
+    start = getattr(citation, "start_char_index", None)
+    end = getattr(citation, "end_char_index", None)
+    if not p.page_breaks or start is None or end is None:
+        return p.start_page, p.end_page
+    return _page_at(p.page_breaks, start), _page_at(p.page_breaks, max(end - 1, start))
+
+
+def _page_at(page_breaks: list[tuple[int, int]], char_index: int) -> int:
+    page = page_breaks[0][1]
+    for offset, break_page in page_breaks:
+        if offset > char_index:
+            break
+        page = break_page
+    return page

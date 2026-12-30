@@ -1,64 +1,41 @@
-"""
-Parent-child chunking.
-
-The core idea (from Anthropic's Contextual Retrieval work and the parent-document
-pattern): there's a tension between retrieval precision and answer context.
-
-  - SMALL chunks retrieve precisely. A 300-token chunk is "about" one thing, so a
-    query vector matches it cleanly. But 300 tokens is often too little context
-    for the LLM to answer well.
-  - LARGE chunks give the LLM context, but retrieve poorly — a 1200-token chunk
-    covers several topics, so its embedding is a blurry average and matches weakly.
-
-Parent-child resolves this: we index the SMALL children for matching, but when a
-child is retrieved we hand the LLM its LARGER parent span. Precise retrieval,
-rich context.
-
-Token counting: we approximate tokens as words * 1.3 (a stable rule of thumb for
-English prose) instead of calling the tokenizer per chunk. Chunk size is a tuning
-knob, not a value that needs token-perfect precision, so the approximation keeps
-indexing fast and free.
-"""
+"""Splits each chapter into parent chunks (context for the answer) and smaller
+child chunks (what retrieval matches), each tagged with its pages."""
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app import config
 from app.parser import Chapter, ParsedBook
 
-
-# Roughly tokens-per-word for English. Used only to size chunks, not to bill.
+# A rule of thumb for English, used only to size chunks.
 _TOKENS_PER_WORD = 1.3
 
 
 @dataclass
 class ParentChunk:
-    """A larger span (≈section) handed to the LLM for context."""
-
-    id: str                 # e.g. "ch07-p02"
+    id: str  # e.g. "ch07-p02"
     chapter_index: int
     chapter_number: str
     chapter_title: str
-    start_page: int
+    start_page: int  # 0-based, like Chapter
     end_page: int
     text: str
+    # (character offset in text, page) wherever a new page begins in the text.
+    page_breaks: list[tuple[int, int]] = field(default_factory=list)
 
 
 @dataclass
 class ChildChunk:
-    """A small span indexed for precise retrieval; points back to its parent."""
-
-    id: str                 # e.g. "ch07-p02-c03"
+    id: str  # e.g. "ch07-p02-c03"
     parent_id: str
     chapter_index: int
     chapter_number: str
     chapter_title: str
-    page: int               # best-effort page this chunk's text sits on (citation)
+    page: int  # 0-based page the chunk starts on
     text: str
-    # Filled later by the contextualizer (Claude-generated one-line context).
-    context: str = ""
+    context: str = ""  # situating sentence, filled in by the contextualizer
 
 
 @dataclass
@@ -67,101 +44,91 @@ class ChunkedBook:
     children: list[ChildChunk]
 
 
+def chunk_book(book: ParsedBook) -> ChunkedBook:
+    """Split every chapter into parents of ~PARENT_CHUNK_TOKENS and children of
+    ~CHILD_CHUNK_TOKENS, cut on sentence boundaries."""
+    parents: list[ParentChunk] = []
+    children: list[ChildChunk] = []
+
+    for ch in book.chapters:
+        words, word_pages = _words_with_pages(ch)
+        sentences = _split_sentences(" ".join(words))
+        # first_word[i] is the position of sentence i's first word in `words`.
+        first_word = [0]
+        for sentence in sentences:
+            first_word.append(first_word[-1] + len(sentence.split()))
+
+        for p_i, (p_start, p_end) in enumerate(_pack(sentences, config.PARENT_CHUNK_TOKENS), 1):
+            parent_id = f"ch{ch.index:02d}-p{p_i:02d}"
+            breaks = _page_breaks(words, word_pages, first_word[p_start], first_word[p_end])
+            parents.append(ParentChunk(
+                id=parent_id, chapter_index=ch.index, chapter_number=ch.number,
+                chapter_title=ch.title, start_page=breaks[0][1], end_page=breaks[-1][1],
+                text=" ".join(sentences[p_start:p_end]), page_breaks=breaks,
+            ))
+
+            parent_sentences = sentences[p_start:p_end]
+            for c_i, (c_start, c_end) in enumerate(
+                _pack(parent_sentences, config.CHILD_CHUNK_TOKENS), 1
+            ):
+                children.append(ChildChunk(
+                    id=f"{parent_id}-c{c_i:02d}", parent_id=parent_id,
+                    chapter_index=ch.index, chapter_number=ch.number,
+                    chapter_title=ch.title,
+                    page=word_pages[first_word[p_start + c_start]],
+                    text=" ".join(parent_sentences[c_start:c_end]),
+                ))
+
+    return ChunkedBook(parents=parents, children=children)
+
+
+def _words_with_pages(chapter: Chapter) -> tuple[list[str], list[int]]:
+    """Every word of the chapter in order, and the page each word is on."""
+    words: list[str] = []
+    pages: list[int] = []
+    for page, text in chapter.page_texts:
+        page_words = text.split()
+        words.extend(page_words)
+        pages.extend([page] * len(page_words))
+    return words, pages
+
+
+def _page_breaks(words: list[str], word_pages: list[int], start: int, end: int
+                 ) -> list[tuple[int, int]]:
+    """Where each page begins in " ".join(words[start:end]), as (offset, page)."""
+    breaks: list[tuple[int, int]] = []
+    offset = 0
+    for i in range(start, end):
+        if not breaks or word_pages[i] != breaks[-1][1]:
+            breaks.append((offset, word_pages[i]))
+        offset += len(words[i]) + 1
+    return breaks
+
+
 def _approx_tokens(text: str) -> int:
     return int(len(text.split()) * _TOKENS_PER_WORD)
 
 
 def _split_sentences(text: str) -> list[str]:
-    """
-    Lightweight sentence splitter. We split on sentence-ending punctuation
-    followed by whitespace. Not perfect (abbreviations etc.), but chunk
-    boundaries only need to land on roughly-sentence edges so we never cut a
-    sentence in half — which would hurt both embedding and readability.
-    """
+    """Split after . ! ? or a closing quote; abbreviations may split early,
+    which only moves a chunk boundary."""
     text = re.sub(r"\s+", " ", text).strip()
     if not text:
         return []
-    # Keep the delimiter with the sentence it ends.
-    parts = re.split(r"(?<=[.!?”\"])\s+", text)
-    return [p.strip() for p in parts if p.strip()]
+    return [s for s in re.split(r"(?<=[.!?”\"])\s+", text) if s]
 
 
-def _page_for_offset(chapter: Chapter, char_offset: int) -> int:
-    """
-    Map a character offset within a chapter's concatenated text back to the PDF
-    page it falls on, so a child chunk can cite the right page. The chapter
-    stores per-page text in order; we walk cumulative lengths.
-    """
-    cum = 0
-    for page, ptext in chapter.page_texts:
-        # +1 for the "\n" join between pages in Chapter.text.
-        cum += len(ptext) + 1
-        if char_offset < cum:
-            return page
-    return chapter.page_texts[-1][0] if chapter.page_texts else chapter.start_page
-
-
-def _pack(sentences: list[str], max_tokens: int) -> list[tuple[str, int]]:
-    """
-    Greedily pack sentences into chunks up to max_tokens. Returns a list of
-    (chunk_text, start_sentence_index) so callers can recover position.
-    """
-    chunks: list[tuple[str, int]] = []
-    buf: list[str] = []
-    buf_tokens = 0
-    start_idx = 0
-    for i, sent in enumerate(sentences):
-        st = _approx_tokens(sent)
-        if buf and buf_tokens + st > max_tokens:
-            chunks.append((" ".join(buf), start_idx))
-            buf, buf_tokens, start_idx = [], 0, i
-        buf.append(sent)
-        buf_tokens += st
-    if buf:
-        chunks.append((" ".join(buf), start_idx))
-    return chunks
-
-
-def chunk_book(book: ParsedBook) -> ChunkedBook:
-    """
-    Turn a parsed book into parent and child chunks.
-
-    For each chapter:
-      1. Split into parent chunks (~PARENT_CHUNK_TOKENS) along sentence edges.
-      2. Split each parent into child chunks (~CHILD_CHUNK_TOKENS).
-    Each child records the page it sits on (for citation) and its parent id.
-    """
-    parents: list[ParentChunk] = []
-    children: list[ChildChunk] = []
-
-    for ch in book.chapters:
-        sentences = _split_sentences(ch.text)
-        # Track character offset as we consume sentences, to map to pages.
-        # Rebuild offsets by locating each parent's first sentence in ch.text.
-        parent_spans = _pack(sentences, config.PARENT_CHUNK_TOKENS)
-
-        for p_i, (p_text, _p_start) in enumerate(parent_spans, start=1):
-            parent_id = f"ch{ch.index:02d}-p{p_i:02d}"
-            # Page range for the parent: locate its text span in the chapter.
-            p_offset = ch.text.find(p_text[:80]) if p_text else -1
-            p_start_page = _page_for_offset(ch, max(p_offset, 0))
-            p_end_page = _page_for_offset(ch, max(p_offset, 0) + len(p_text))
-            parents.append(ParentChunk(
-                id=parent_id, chapter_index=ch.index, chapter_number=ch.number,
-                chapter_title=ch.title, start_page=p_start_page,
-                end_page=p_end_page, text=p_text,
-            ))
-
-            # Children within this parent.
-            child_sents = _split_sentences(p_text)
-            child_spans = _pack(child_sents, config.CHILD_CHUNK_TOKENS)
-            for c_i, (c_text, _c_start) in enumerate(child_spans, start=1):
-                c_offset = ch.text.find(c_text[:60])
-                page = _page_for_offset(ch, c_offset if c_offset >= 0 else max(p_offset, 0))
-                children.append(ChildChunk(
-                    id=f"{parent_id}-c{c_i:02d}", parent_id=parent_id,
-                    chapter_index=ch.index, chapter_number=ch.number,
-                    chapter_title=ch.title, page=page, text=c_text,
-                ))
-
-    return ChunkedBook(parents=parents, children=children)
+def _pack(sentences: list[str], max_tokens: int) -> list[tuple[int, int]]:
+    """Group consecutive sentences up to max_tokens; returns (start, end)
+    sentence index ranges, end exclusive. A longer sentence gets its own group."""
+    ranges: list[tuple[int, int]] = []
+    start, tokens = 0, 0
+    for i, sentence in enumerate(sentences):
+        sentence_tokens = _approx_tokens(sentence)
+        if i > start and tokens + sentence_tokens > max_tokens:
+            ranges.append((start, i))
+            start, tokens = i, 0
+        tokens += sentence_tokens
+    if sentences:
+        ranges.append((start, len(sentences)))
+    return ranges

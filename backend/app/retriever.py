@@ -21,7 +21,7 @@ constant from the original RRF paper). Rank is 1-based.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sentence_transformers import CrossEncoder
 
@@ -41,6 +41,7 @@ class RetrievedPassage:
     end_page: int
     text: str
     rerank_score: float
+    page_breaks: list[tuple[int, int]] = field(default_factory=list)
 
 
 def _rrf_fuse(
@@ -117,5 +118,6 @@ class Retriever:
                 parent_id=p.id, chapter_number=p.chapter_number,
                 chapter_title=p.chapter_title, start_page=p.start_page,
                 end_page=p.end_page, text=p.text, rerank_score=seen[pid],
+                page_breaks=p.page_breaks,
             ))
         return out

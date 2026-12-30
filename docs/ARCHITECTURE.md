@@ -157,6 +157,9 @@ The four ingestion stages, in order:
    children are what we search; the parents are what the language model reads.
    This resolves the tension between precise matching and sufficient context —
    see [ADR-0003](./adr/0003-parent-child-chunking.md).
+   Chunks are cut on sentence boundaries. Every word keeps the page it came
+   from, so a chunk's cited page is the page of its first word — exact, with
+   no text search.
 
 3. **Contextualization (`contextualizer.py`).** A small model (Claude Haiku)
    writes a one-line situating sentence for each chunk ("This passage is from the
@@ -253,7 +256,9 @@ flowchart TB
 
 The selected passages are then handed to Claude as citable `document` blocks with
 native citations enabled, so every sentence in the answer can be traced back to a
-specific chapter and page. See [ADR-0004](./adr/0004-hybrid-search-rrf-rerank.md)
+specific chapter and page. The page shown is the page of the quoted words, not
+the whole passage's range: each parent records where each of its pages begins,
+so the character range Claude returns for a quote maps to an exact page. See [ADR-0004](./adr/0004-hybrid-search-rrf-rerank.md)
 and [ADR-0005](./adr/0005-grounded-answers-native-citations.md).
 
 ---

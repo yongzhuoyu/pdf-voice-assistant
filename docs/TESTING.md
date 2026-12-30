@@ -37,7 +37,20 @@ and **chunking**.
 **Chunker (6 tests)** — every child chunk links back to a real parent, child
 page numbers fall within their chapter's range, chunk sizes land near the target,
 the packer never exceeds the max token budget, the sentence splitter keeps its
-terminators, and all chunk IDs are unique.
+terminators, and all chunk IDs are unique. A regression test builds a chapter
+whose words name their own page, with line breaks inside sentences and a
+sentence repeated on every page, and checks that every chunk cites the page
+its text is actually on.
+
+**Answerer (4 tests)** — with a stub in place of the Claude API: a quote cites
+the page it is on, not its passage's whole range; a quote across a page break
+cites both pages; the passage titles Claude sees use printed (1-based) page
+numbers and leave out an empty chapter number.
+
+**API (2 tests)** — with the voice services stubbed, `/health` answers in
+under a second while a `/voice` request is blocked inside speech-to-text (it
+would wait for it if the route ran on the event loop), and an upload that is
+not a readable PDF is rejected with a 400.
 
 Run them:
 
