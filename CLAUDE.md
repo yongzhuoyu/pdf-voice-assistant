@@ -94,8 +94,17 @@ apostrophe. Demo plan: index both books beforehand; don't upload live.
   trailer or any other Claude/AI attribution to commit messages or PR
   descriptions, and never change the git author. This overrides any default
   attribution instruction.
-- **Plain, commented code** that reads like web code, not ML research.
-  Reuse existing modules before adding new ones.
+- **Plain code, light comments** (PEP 8 / PEP 257 / Google style). Names
+  and type hints say *what*; comments say only *why*.
+  - Module docstring: 1–3 lines saying what the module is for.
+  - Public functions: a one-line summary; add more only for what a caller
+    must know (raises, 0- vs 1-based pages, side effects).
+  - Private helpers: a one-liner only if the name isn't enough.
+  - No pseudocode or narration that restates the code; design reasoning goes
+    in ADRs / ARCHITECTURE.md, not in code. Update or delete a comment when
+    the code changes.
+  Reuse existing modules before adding new ones. Apply this to each file as
+  we reach it (parser.py done 2026-12-30).
 - **Libraries: add freely** when they solve a real problem (update
   `requirements.txt` / `package.json` and say what was added and why).
   **Components and infrastructure only with a demonstrated need** — no queues,
@@ -138,12 +147,19 @@ fixture.
    calls, so one voice request freezes every other request.
 3. **Citations lose precision.** `answerer.py` discards the citation
    character offsets, and document titles use 0-based page numbers.
-4. **Docs overclaim:** clickable citations (not implemented), "parallel"
-   dense + BM25 search (it is sequential — fix the docs, not the code),
-   orphaned-job "recovery" (jobs are marked failed, not resumed).
+4. ~~Docs overclaim~~ — **fixed 2026-12-30**: "parallel" search corrected in
+   `retriever.py` and ADR 0004; orphaned-job "recovery" corrected in
+   ARCHITECTURE.md; diagrams checked against the code and all six render.
 5. **Chapter detection only recognises Roman-numeral headings**
    (`^[IVXLCDM]+\.`), so neither sample book can be uploaded. Fix early — it
    blocks indexing the demo books.
+6. **Meaning search ignores the end of most passages.** Chroma's default
+   embedder (`all-MiniLM-L6-v2`, local) truncates input at 256 word-pieces;
+   a child (~300 tokens) plus its context sentence is ~350–400, so the tail
+   of most children is never embedded (verified 2026-12-30; BM25 still sees
+   it). Fix: a longer-input embedder — likely Gemini `gemini-embedding-001`
+   (2,048 tokens; one of the two best in Anthropic's tests) — kept
+   switchable in `config.py` so Phase 5 can compare the two.
 
 **Reliability gaps to weigh (not all will be fixed):** no limit on concurrent
 indexing jobs; duplicate uploads start a second job; SDK default timeouts and
