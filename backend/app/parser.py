@@ -59,10 +59,15 @@ class ParsedBook:
 
 
 def parse_pdf(pdf_path: str | Path, *, fallback_title: str | None = None) -> ParsedBook:
-    """Parse a PDF into chapters with page ranges and per-page text."""
+    """Parse a PDF into chapters with page ranges and per-page text.
+
+    Raises ValueError if no page has any text, as with a scanned book.
+    """
     pdf_path = str(pdf_path)
     reader = PdfReader(pdf_path)
     pages = [page.extract_text() or "" for page in reader.pages]
+    if not any(text.strip() for text in pages):
+        raise ValueError("this PDF has no readable text; it may be a scan (images of pages).")
 
     structure = "outline"
     starts = _starts_from_outline(reader)
@@ -88,6 +93,9 @@ def _starts_from_outline(reader: PdfReader) -> list[_Start]:
         outline = reader.outline
     except Exception:  # a damaged outline should fall back, not fail the upload
         return []
+    # Some tools put every chapter under one entry for the book itself.
+    while len(outline) == 2 and isinstance(outline[1], list):
+        outline = outline[1]
     starts: list[_Start] = []
     for entry in outline:
         if isinstance(entry, list):      # nested sub-sections: chapters only

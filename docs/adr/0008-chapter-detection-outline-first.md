@@ -42,12 +42,17 @@ the UI then shows the title and pages without a "Chapter N".
 
 ## Consequences
 
-- Both sample books parse, from their outlines, in about 1.5 s each (21 and 18
+- Both sample books parse, from their outlines, in about 1.5 s each (20 and 18
   chapters).
 - Three code paths to test instead of one; each has its own tests on a
   generated PDF (`tests/conftest.py`).
 - Front matter such as licences and contributor lists is now indexed. That is
   right for Ask mode (a reader may ask about a preface) but such sections
   should not be quizzed in Practise mode; that filter belongs to Practise.
+- If the outline is one entry for the whole book with the chapters nested
+  under it, that level is skipped and the nested entries are used.
+- Chapters are whole pages: when one starts mid-page, that page belongs to the
+  new chapter, and of several entries on one page only the last is kept.
+- A PDF with no text at all (a scan) is rejected with that reason.
 - An outline can be wrong or partial; we trust it as the publisher's intent.
   Nested outlines are not used for finer sections yet.

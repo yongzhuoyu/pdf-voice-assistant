@@ -1,6 +1,9 @@
 """Chapter detection: outline first, then large-font headings, then page blocks."""
 
-from app.parser import _split_label
+import pytest
+from pypdf import PdfWriter
+
+from app.parser import _split_label, parse_pdf
 
 
 # --- headings path (test_pdf has no outline) ---
@@ -88,3 +91,23 @@ def test_split_label_leaves_plain_titles_alone():
     for title in ["Getting Started", "A Tour of Git", "I Am Here", "Chapter Summary",
                   "Appendix A: Git in Other Environments"]:
         assert _split_label(title) == ("", title)
+
+
+def test_single_root_entry_is_the_book_not_a_chapter(tmp_path, plain_pdf):
+    """Some tools nest every chapter under one entry for the book itself."""
+    path = tmp_path / "nested.pdf"
+    writer = PdfWriter(clone_from=str(plain_pdf))
+    root = writer.add_outline_item(title="My Lecture Notes", page_number=0)
+    writer.add_outline_item(title="Sorting", page_number=0, parent=root)
+    writer.add_outline_item(title="Hashing", page_number=10, parent=root)
+    writer.write(str(path))
+    assert [c.title for c in parse_pdf(path).chapters] == ["Sorting", "Hashing"]
+
+
+def test_pdf_without_text_is_rejected_with_a_reason(tmp_path):
+    path = tmp_path / "scan.pdf"
+    writer = PdfWriter()
+    writer.add_blank_page(300, 300)
+    writer.write(str(path))
+    with pytest.raises(ValueError, match="no readable text"):
+        parse_pdf(path)

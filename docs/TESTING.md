@@ -24,7 +24,7 @@ Fast, deterministic, no network or API keys. They cover the two stages where a
 subtle bug would silently degrade every downstream answer: **chapter detection**
 and **chunking**.
 
-**Parser (14 tests)**, one generated PDF per detection method:
+**Parser (16 tests)**, one generated PDF per detection method:
 - *Outline* — the outline wins over headings; titles and "Chapter N" labels
   are read correctly; "Contents" and "Index" are dropped but still end the
   chapter before them; pages before the first entry become front matter.
@@ -33,6 +33,8 @@ and **chunking**.
   chapter's text inside that chapter, and scene-break numerals *not* taken for
   headings.
 - *Page blocks* — a PDF with neither is split into 20-page blocks.
+- *Edge cases* — chapters nested under one entry for the book are found; a PDF
+  with no text (a scan) is rejected with a clear reason.
 
 **Chunker (7 tests)** — every child chunk links back to a real parent, child
 page numbers fall within their chapter's range, chunk sizes land near the target,

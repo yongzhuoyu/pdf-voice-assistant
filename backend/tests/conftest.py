@@ -109,7 +109,12 @@ def outlined_book(test_pdf, tmp_path_factory):
 
 
 @pytest.fixture(scope="session")
-def plain_book(tmp_path_factory):
+def plain_pdf(tmp_path_factory) -> Path:
     path = tmp_path_factory.mktemp("pdf") / "plain.pdf"
     build_plain_pdf(path, n_pages=45)
-    return parse_pdf(path)
+    return path
+
+
+@pytest.fixture(scope="session")
+def plain_book(plain_pdf):
+    return parse_pdf(plain_pdf)
