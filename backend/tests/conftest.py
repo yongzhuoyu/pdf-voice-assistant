@@ -1,26 +1,17 @@
-"""
-Shared fixtures: build a small synthetic book, then parse and chunk it once per
-test session.
+"""Generated test PDFs, so every test knows the right answer.
 
-Why synthetic instead of a real sample book: unit tests should be fast, should
-not depend on files that may change, and should contain *exactly* the tricky
-cases we want to check — nothing more. Because we write the PDF ourselves, we
-know the right answer for every test:
-
-  - 4 chapters with large-font headings "I." to "IV."
-  - Chapter I spans three pages and contains a body-font "II." scene break,
-    which must NOT be detected as a chapter (only large-font headings count).
-  - Chapter III has a heading long enough to wrap onto two lines; the parser
-    must reassemble it into one title.
-  - Chapter IV's heading contains an apostrophe.
-  - Every sentence names its own chapter and sequence number, so a test can
-    tell exactly which text belongs where.
+- test_pdf: 4 chapters with large-font headings "I."-"IV.", a body-font "II."
+  scene break, a heading that wraps onto two lines, and an apostrophe. Every
+  sentence names its chapter and number.
+- outlined_book: the same PDF plus an outline, including navigation entries.
+- plain_book: 45 pages of body text with no outline or headings.
 """
 
 import sys
 from pathlib import Path
 
 import pytest
+from pypdf import PdfWriter
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
@@ -70,6 +61,29 @@ def build_test_pdf(path: Path) -> None:
                       title="A Synthetic Test Book").build(story)
 
 
+def add_outline(src: Path, dst: Path, entries: list[tuple[str, int]]) -> None:
+    """Copy a PDF and give it a top-level outline of (title, 0-based page)."""
+    writer = PdfWriter(clone_from=str(src))
+    for title, page in entries:
+        writer.add_outline_item(title=title, page_number=page)
+    writer.write(str(dst))
+
+
+def build_plain_pdf(path: Path, n_pages: int) -> None:
+    """Body text only: no outline and no large headings."""
+    story = []
+    for page in range(1, n_pages + 1):
+        story.append(Paragraph(f"Page {page} has a sentence of plain body text.", BODY))
+        story.append(PageBreak())
+    SimpleDocTemplate(str(path), pagesize=letter).build(story[:-1])
+
+
+# The test book's chapters start on pages 0, 4, 6 and 8 (0-based). This outline
+# starts one page in (so page 0 becomes front matter) and includes two
+# navigation entries that must be dropped.
+OUTLINE = [("Getting Started", 1), ("Contents", 4), ("Chapter 2 Branching", 6), ("Index", 9)]
+
+
 @pytest.fixture(scope="session")
 def test_pdf(tmp_path_factory) -> Path:
     path = tmp_path_factory.mktemp("pdf") / "test-book.pdf"
@@ -85,3 +99,17 @@ def book(test_pdf):
 @pytest.fixture(scope="session")
 def chunked(book):
     return chunk_book(book)
+
+
+@pytest.fixture(scope="session")
+def outlined_book(test_pdf, tmp_path_factory):
+    path = tmp_path_factory.mktemp("pdf") / "outlined.pdf"
+    add_outline(test_pdf, path, OUTLINE)
+    return parse_pdf(path)
+
+
+@pytest.fixture(scope="session")
+def plain_book(tmp_path_factory):
+    path = tmp_path_factory.mktemp("pdf") / "plain.pdf"
+    build_plain_pdf(path, n_pages=45)
+    return parse_pdf(path)

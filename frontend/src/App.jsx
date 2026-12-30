@@ -583,14 +583,14 @@ function Answer({ result, playing, onStop, onReplay, hasAudio }) {
   );
 }
 
-// Human-readable source location, spelled out: "Chapter I, page 1" or
-// "Chapter IV, pages 3–5". No cryptic abbreviations.
+// "Chapter 4, pages 3–5", or just "pages 3–5" when the book gives the
+// chapter no number (e.g. Pro Git's "Getting Started").
 function locationLabel(c) {
   const pages =
     c.start_page === c.end_page
       ? `page ${c.start_page}`
       : `pages ${c.start_page}–${c.end_page}`;
-  return `Chapter ${c.chapter_number}, ${pages}`;
+  return c.chapter_number ? `Chapter ${c.chapter_number}, ${pages}` : pages;
 }
 
 // "THE ROBIN" -> "The Robin"

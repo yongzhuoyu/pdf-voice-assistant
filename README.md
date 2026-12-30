@@ -46,8 +46,9 @@ question -> dense (semantic) + BM25 (keyword) search -> Reciprocal Rank Fusion
          -> Claude with native citations -> grounded answer
 ```
 
-- **Chapter-aware parsing.** Chapters are detected from heading font sizes,
-  so passages carry chapter and page metadata for citations.
+- **Chapter-aware parsing.** Chapters come from the PDF's outline when it has
+  one, else from large-font headings, else from page blocks, so passages
+  carry chapter and page metadata for citations.
 - **Parent-child chunks.** Small passages are searched for precision; the
   larger surrounding passage is given to the model for context.
 - **Contextual Retrieval.** Before indexing, each passage gets a short

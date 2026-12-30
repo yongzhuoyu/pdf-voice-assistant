@@ -1,6 +1,7 @@
 """Split a PDF into chapters, keeping each page's text for citations.
 
-Chapters are found by heading font size; see docs/ARCHITECTURE.md for why.
+Chapters come from the PDF's outline (bookmarks) when it has one, else from
+large-font headings, else from fixed blocks of pages.
 """
 
 from __future__ import annotations
@@ -13,11 +14,23 @@ from pathlib import Path
 import pdfplumber
 from pypdf import PdfReader
 
-# A chapter heading looks like "VII. SOME TITLE".
-_HEADING_RE = re.compile(r"^[IVXLCDM]+\.\s")
+# Outline entries that are navigation, not content: their pages are dropped.
+_NAVIGATION_TITLES = re.compile(r"^(table of )?contents$|^index$", re.IGNORECASE)
+
+# Optional chapter label at the start of a heading or outline title:
+# "Chapter 3 Title", or a bare "VII. Title" / "3. Title".
+# A bare label needs its dot or colon, so "I Am..." or "A Tour..." are not split.
+_LABEL_RE = re.compile(
+    r"^(?:(?:chapter|appendix)\s+([IVXLCDM]+|\d+|[A-Z])\b[.:]?\s*"
+    r"|([IVXLCDM]+|\d+)[.:]\s+)(?=\S)",
+    re.IGNORECASE,
+)
 
 # Heading text must be at least this many points larger than body text.
 _HEADING_SIZE_MARGIN = 4.0
+
+# Size of each section when a PDF has neither an outline nor headings.
+_PAGE_BLOCK_SIZE = 20
 
 # Placeholder titles some PDF generators put in the metadata.
 _JUNK_TITLES = {"(anonymous)", "untitled", "unknown"}
@@ -25,7 +38,7 @@ _JUNK_TITLES = {"(anonymous)", "untitled", "unknown"}
 
 @dataclass
 class Chapter:
-    number: str                # e.g. "VII"
+    number: str                # label from the book, e.g. "VII" or "3"; "" if none
     index: int                 # 1-based position in the book
     title: str
     start_page: int            # 0-based
@@ -42,52 +55,104 @@ class ParsedBook:
     title: str
     chapters: list[Chapter]
     n_pages: int
+    structure: str             # where the chapters came from: "outline", "headings" or "pages"
 
 
 def parse_pdf(pdf_path: str | Path, *, fallback_title: str | None = None) -> ParsedBook:
-    """Parse a PDF into chapters with page ranges and per-page text.
-
-    Raises ValueError if no chapter headings are found.
-    """
+    """Parse a PDF into chapters with page ranges and per-page text."""
     pdf_path = str(pdf_path)
-    chapters = _find_chapter_starts(pdf_path)
-    if not chapters:
-        raise ValueError(
-            "No chapter headings detected. This PDF may not visually distinguish "
-            "headings by font size; consider an outline- or TOC-based parser."
-        )
-
-    # pypdf for the text itself: faster than pdfplumber, and it is what the rest
-    # of the pipeline indexes.
     reader = PdfReader(pdf_path)
     pages = [page.extract_text() or "" for page in reader.pages]
-    _assign_pages(chapters, pages)
 
+    structure = "outline"
+    starts = _starts_from_outline(reader)
+    if not starts:
+        structure = "headings"
+        starts = _starts_from_headings(pdf_path)
+    if not starts:
+        structure = "pages"
+        starts = _starts_from_page_blocks(len(pages))
+
+    chapters = _build_chapters(starts, pages)
     title = _book_title(reader, pdf_path, fallback_title)
-    return ParsedBook(title=title, chapters=chapters, n_pages=len(pages))
+    return ParsedBook(title=title, chapters=chapters, n_pages=len(pages), structure=structure)
 
 
-def _find_chapter_starts(pdf_path: str) -> list[Chapter]:
+# A chapter start: (0-based start page, number, title, keep?). Entries with
+# keep=False still mark where the previous chapter ends, but are dropped.
+_Start = tuple[int, str, str, bool]
+
+
+def _starts_from_outline(reader: PdfReader) -> list[_Start]:
+    try:
+        outline = reader.outline
+    except Exception:  # a damaged outline should fall back, not fail the upload
+        return []
+    starts: list[_Start] = []
+    for entry in outline:
+        if isinstance(entry, list):      # nested sub-sections: chapters only
+            continue
+        page = reader.get_destination_page_number(entry)
+        if page is None:
+            continue
+        title = entry.title.strip()
+        number, title = _split_label(title)
+        starts.append((page, number, title, not _NAVIGATION_TITLES.match(title)))
+    starts.sort(key=lambda s: s[0])
+    return starts
+
+
+def _starts_from_headings(pdf_path: str) -> list[_Start]:
     # pdfplumber, because it exposes each character's font size; pypdf does not.
-    chapters: list[Chapter] = []
+    starts: list[_Start] = []
     with pdfplumber.open(pdf_path) as pdf:
         min_size = _body_font_size(pdf) + _HEADING_SIZE_MARGIN
         for page_no, page in enumerate(pdf.pages):
             heading = _heading_on_page(page, min_size)
-            parts = _split_number_title(heading) if heading else None
-            if parts:
-                number, title = parts
-                chapters.append(Chapter(number=number, index=len(chapters) + 1,
-                                        title=title, start_page=page_no))
+            number, title = _split_label(heading) if heading else ("", "")
+            if number:  # only labelled headings: unlabelled big text is often a caption
+                starts.append((page_no, number, title, True))
+    return starts
+
+
+def _starts_from_page_blocks(n_pages: int) -> list[_Start]:
+    return [
+        (start, "", f"Pages {start + 1}–{min(start + _PAGE_BLOCK_SIZE, n_pages)}", True)
+        for start in range(0, n_pages, _PAGE_BLOCK_SIZE)
+    ]
+
+
+def _build_chapters(starts: list[_Start], pages: list[str]) -> list[Chapter]:
+    """Each chapter runs until the page before the next start.
+
+    Pages before the first start become a "Front matter" chapter, so no
+    content is silently dropped.
+    """
+    if starts and starts[0][0] > 0:
+        starts = [(0, "", "Front matter", True)] + starts
+
+    chapters: list[Chapter] = []
+    for i, (start, number, title, keep) in enumerate(starts):
+        end = starts[i + 1][0] - 1 if i + 1 < len(starts) else len(pages) - 1
+        page_texts = [(p, pages[p]) for p in range(start, end + 1)]
+        has_text = any(text.strip() for _, text in page_texts)
+        if keep and has_text:  # skip navigation entries and empty ones (e.g. a cover image)
+            chapters.append(Chapter(number=number, index=len(chapters) + 1, title=title,
+                                    start_page=start, end_page=end, page_texts=page_texts))
     return chapters
 
 
-def _assign_pages(chapters: list[Chapter], pages: list[str]) -> None:
-    """Each chapter runs until the page before the next chapter starts."""
-    for i, chapter in enumerate(chapters):
-        is_last = i + 1 == len(chapters)
-        chapter.end_page = len(pages) - 1 if is_last else chapters[i + 1].start_page - 1
-        chapter.page_texts = [(p, pages[p]) for p in range(chapter.start_page, chapter.end_page + 1)]
+def _split_label(title: str) -> tuple[str, str]:
+    """'Chapter 3 Loops' -> ('3', 'Loops'); 'Getting Started' -> ('', 'Getting Started').
+
+    Appendices keep their full title ("Appendix A: ...") and get no number, so
+    they are never shown as "Chapter A".
+    """
+    match = _LABEL_RE.match(title)
+    if not match or title.lower().startswith("appendix"):
+        return "", title
+    label = match.group(1) or match.group(2)
+    return label.upper(), title[match.end():].strip()
 
 
 def _body_font_size(pdf: pdfplumber.PDF) -> float:
@@ -112,14 +177,6 @@ def _heading_on_page(page: pdfplumber.page.Page, min_size: float) -> str | None:
 
     heading = re.sub(r"\s+", " ", " ".join(line_texts)).strip()
     return heading or None
-
-
-def _split_number_title(heading: str) -> tuple[str, str] | None:
-    """'VII. THE TITLE' -> ('VII', 'THE TITLE'); None if it isn't a heading."""
-    if not _HEADING_RE.match(heading):
-        return None
-    number, _, title = heading.partition(".")
-    return number.strip(), title.strip()
 
 
 def _book_title(reader: PdfReader, pdf_path: str, fallback_title: str | None) -> str:

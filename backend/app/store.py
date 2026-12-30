@@ -56,7 +56,9 @@ def document_info(chunked: ChunkedBook) -> dict:
         if p.chapter_index not in chapters:
             chapters[p.chapter_index] = {
                 "number": p.chapter_number,
-                "title": p.chapter_title.title(),  # ALL-CAPS -> Title Case
+                # Only ALL-CAPS headings need recasing; .title() would turn
+                # "Git and Other Systems" into "Git And Other Systems".
+                "title": p.chapter_title.title() if p.chapter_title.isupper() else p.chapter_title,
             }
     ordered = [chapters[i] for i in sorted(chapters)]
     return {

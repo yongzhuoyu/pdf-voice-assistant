@@ -95,7 +95,7 @@ flowchart TB
 |---|---|
 | `api.py` | HTTP surface; owns the per-document retriever cache and request validation. |
 | `library.py` | Tracks every uploaded book in a JSON registry; runs indexing in a background thread with progress reporting. |
-| `parser.py` | Detects chapter boundaries from the PDF using font size, with no hard-coded titles. |
+| `parser.py` | Splits the PDF into chapters: from its outline (bookmarks) if it has one, else from large-font headings, else into 20-page blocks. |
 | `chunker.py` | Produces small "child" chunks for matching and larger "parent" spans for context. |
 | `contextualizer.py` | Prepends an LLM-generated situating sentence to each chunk (Anthropic Contextual Retrieval). |
 | `indexer.py` | Builds the dense (Chroma) and lexical (BM25) indexes over the contextualized text. |
@@ -127,7 +127,7 @@ sequenceDiagram
     API-->>U: 200 {id, status: indexing}
 
     Note over Lib: background thread: each step runs once, in order
-    Lib->>Lib: 1. parse PDF -> chapters and pages (font-size detection)
+    Lib->>Lib: 1. parse PDF -> chapters and pages (outline, headings or page blocks)
     Lib->>Lib: 2. chunk -> parents (~1200 tok) + children (~300 tok)
     Lib->>Claude: 3. contextualize each child (prompt caching)
     Lib->>Store: 4. save chunks + build dense/BM25 index
@@ -140,11 +140,17 @@ sequenceDiagram
 
 The four ingestion stages, in order:
 
-1. **Chapter detection (`parser.py`).** Headings are set in a larger font than
-   body text, so the parser measures per-character font sizes and treats lines
-   that are at least four points larger than the body as chapter headings. This
-   works on any book without a list of expected titles. Wrapped headings are
-   reassembled; lone numerals from scene breaks are ignored.
+1. **Chapter detection (`parser.py`).** Three methods, tried in order
+   ([ADR-0008](./adr/0008-chapter-detection-outline-first.md)):
+   - **The PDF's outline** (its bookmarks): exact chapter titles and start
+     pages, chosen by the publisher. "Contents" and "Index" entries are
+     dropped; pages before the first entry become "Front matter".
+   - **Large-font headings**, for PDFs without an outline: a line at least
+     four points larger than body text that starts with a label such as
+     "IV.", "Chapter 4" or "4.". Wrapped headings are reassembled; scene-break
+     numerals in body font are ignored.
+   - **20-page blocks** when neither exists, so an upload never fails for
+     lack of structure.
 
 2. **Parent-child chunking (`chunker.py`).** Each chapter is split into small
    child chunks (~300 tokens) and larger parent spans (~1200 tokens). The

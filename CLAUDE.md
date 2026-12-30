@@ -29,7 +29,7 @@ Pipeline: **ASR → retrieve → grounded generation → TTS**.
 
 | File | Job |
 |---|---|
-| `backend/app/parser.py` | Chapter detection by heading font size (pdfplumber); body text via pypdf |
+| `backend/app/parser.py` | Chapters from the PDF outline, else large-font headings, else 20-page blocks; text via pypdf |
 | `backend/app/chunker.py` | Parent (~1200 tok) / child (~300 tok) chunks with chapter + page metadata |
 | `backend/app/contextualizer.py` | Contextual Retrieval: Haiku writes one situating sentence per child; chapter text is the cached prompt prefix |
 | `backend/app/indexer.py` | Chroma (dense) + BM25 over contextualised text |
@@ -75,10 +75,9 @@ attribution in `samples/README.md`:
 - `samples/introduction-to-python-programming.pdf` — OpenStax, 397 pp.,
   CC BY-NC-SA 4.0.
 
-**Neither uploads yet:** the parser only accepts `IV. TITLE` headings (bug 5).
-Unit tests don't use these books — `backend/tests/conftest.py` builds a small
-synthetic PDF with known chapters, a scene break, a wrapped title and an
-apostrophe. Demo plan: index both books beforehand; don't upload live.
+Unit tests don't use these books — `backend/tests/conftest.py` builds
+small synthetic PDFs (headings, outline, plain) with known answers. Demo plan:
+index both books beforehand; don't upload live.
 
 ## How to work in this repo
 
@@ -110,10 +109,9 @@ apostrophe. Demo plan: index both books beforehand; don't upload live.
   **Components and infrastructure only with a demonstrated need** — no queues,
   Redis, databases, microservices, auth or Kubernetes by default. Relevance and
   correctness beat sophistication.
-- **Explain FastAPI in depth.** The user knows Express and REST but is new to
-  FastAPI: whenever FastAPI code is written or changed, explain the FastAPI
-  feature used and map it to its Express equivalent. The official FastAPI
-  skill is linked at `.claude/skills/fastapi` — follow it.
+- **Explain FastAPI features when used** (the user knows Python backends but
+  not FastAPI); no need for JavaScript/Express comparisons. The official
+  FastAPI skill is linked at `.claude/skills/fastapi` — follow it.
 - **Be candid.** If an idea, claim or number is weak, say so. Don't overclaim in
   docs: every statement in `README.md` and `docs/` must be true of the code.
 - **Never read, print or commit API keys.** Keys live in `backend/.env`
@@ -150,9 +148,9 @@ fixture.
 4. ~~Docs overclaim~~ — **fixed 2026-12-30**: "parallel" search corrected in
    `retriever.py` and ADR 0004; orphaned-job "recovery" corrected in
    ARCHITECTURE.md; diagrams checked against the code and all six render.
-5. **Chapter detection only recognises Roman-numeral headings**
-   (`^[IVXLCDM]+\.`), so neither sample book can be uploaded. Fix early — it
-   blocks indexing the demo books.
+5. ~~Chapter detection only recognised Roman-numeral headings~~ — **fixed
+   2026-12-30**: outline → headings → page blocks (ADR 0008). Both sample
+   books parse from their outlines in ~1.5 s.
 6. **Meaning search ignores the end of most passages.** Chroma's default
    embedder (`all-MiniLM-L6-v2`, local) truncates input at 256 word-pieces;
    a child (~300 tokens) plus its context sentence is ~350–400, so the tail
