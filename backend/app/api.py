@@ -29,16 +29,20 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
+import logging
 import threading
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+import anthropic
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from pypdf import PdfReader
 
 from app import config, library, voice
 from app.retriever import Retriever, get_reranker
+from app.store import display_title
 from app.answerer import generate_answer, Answer
 
 
@@ -88,6 +92,27 @@ app.add_middleware(
 )
 
 
+# --- Errors ---
+# Left unhandled, these become bare 500s without CORS headers, which the browser
+# hides from the UI; it would then say the server is unreachable.
+_log = logging.getLogger(__name__)
+
+
+@app.exception_handler(anthropic.APIError)
+def claude_error(request: Request, exc: anthropic.APIError):
+    _log.error("Claude request failed", exc_info=exc)
+    if isinstance(exc, anthropic.AuthenticationError):
+        detail = "Claude rejected the API key. Check ANTHROPIC_API_KEY in backend/.env."
+    else:
+        detail = "Claude could not answer just now. Please try again."
+    return JSONResponse(status_code=502, content={"detail": detail})
+
+
+@app.exception_handler(config.MissingKeyError)
+def missing_key_error(request: Request, exc: config.MissingKeyError):
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
 # --- Schemas ---
 class AskRequest(BaseModel):
     question: str
@@ -122,7 +147,7 @@ def _to_response(answer: Answer) -> AskResponse:
         citations=[
             CitationOut(
                 quoted_text=c.quoted_text, chapter_number=c.chapter_number,
-                chapter_title=c.chapter_title, start_page=c.start_page + 1,
+                chapter_title=display_title(c.chapter_title), start_page=c.start_page + 1,
                 end_page=c.end_page + 1,
             )
             for c in answer.citations
@@ -196,10 +221,10 @@ def upload_document(file: UploadFile = File(...), title: str | None = Form(None)
             detail=f"PDF has too many pages ({n_pages}; max {config.MAX_UPLOAD_PAGES}).",
         )
 
-    # Duplicate guard: if this exact PDF was already uploaded and is ready,
-    # return that document instead of re-indexing the same content.
+    # Duplicate guard: if this exact PDF is ready or already being indexed,
+    # return that document instead of paying to index it twice.
     existing = library.find_by_content_hash(hashlib.sha256(pdf_bytes).hexdigest())
-    if existing and existing.status == library.STATUS_READY:
+    if existing:
         return {"id": existing.id, "status": existing.status, "duplicate": True}
 
     doc_id = library.create_document(pdf_bytes, file.filename, title=title)

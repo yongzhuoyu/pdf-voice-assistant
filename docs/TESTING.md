@@ -46,13 +46,21 @@ its text is actually on.
 
 **Answerer (4 tests)** — with a stub in place of the Claude API: a quote cites
 the page it is on, not its passage's whole range; a quote across a page break
-cites both pages; the passage titles Claude sees use printed (1-based) page
+cites both pages; the passage titles Claude sees use 1-based PDF page
 numbers and leave out an empty chapter number.
 
-**API (2 tests)** — with the voice services stubbed, `/health` answers in
+**Search and titles (2 tests)** — keyword search returns only passages that
+share a word with the question; only ALL-CAPS titles are recased.
+
+**Voice (1 test)** — a long answer is sent to speech in pieces within
+Deepgram's 2,000-character limit, with nothing lost.
+
+**API (5 tests)** — with the voice services stubbed, `/health` answers in
 under a second while a `/voice` request is blocked inside speech-to-text (it
 would wait for it if the route ran on the event loop), and an upload that is
-not a readable PDF is rejected with a 400.
+not a readable PDF is rejected with a 400. A failed Claude call or a missing
+key reaches the browser as a readable error, and uploading a book that is
+already being indexed does not start a second job.
 
 Run them:
 

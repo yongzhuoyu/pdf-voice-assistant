@@ -61,10 +61,14 @@ RRF_K = 60         # Reciprocal Rank Fusion constant (standard default)
 FINAL_TOP_K = 5    # passages handed to the answer model after reranking
 
 
+class MissingKeyError(RuntimeError):
+    """An API key is not configured; the message says how to fix it."""
+
+
 def require_anthropic_key() -> str:
     """Return the key or raise a clear error telling the user how to fix it."""
     if not ANTHROPIC_API_KEY:
-        raise RuntimeError(
+        raise MissingKeyError(
             "ANTHROPIC_API_KEY is not set. Add it to backend/.env "
             "(see .env.example). Get a key at https://console.anthropic.com/."
         )
@@ -74,7 +78,7 @@ def require_anthropic_key() -> str:
 def require_deepgram_key() -> str:
     """Return the Deepgram key or raise a clear error explaining how to fix it."""
     if not DEEPGRAM_API_KEY:
-        raise RuntimeError(
+        raise MissingKeyError(
             "DEEPGRAM_API_KEY is not set. Add it to backend/.env "
             "(see .env.example). Get a key at https://console.deepgram.com/."
         )

@@ -133,7 +133,7 @@ def generate_answer(question: str, passages: list[RetrievedPassage]) -> Answer:
 
 
 def _source_title(p: RetrievedPassage) -> str:
-    """The passage's title as Claude sees it, with 1-based pages as printed."""
+    """The passage's title as Claude sees it, with pages counted from 1."""
     chapter = f"Chapter {p.chapter_number}: {p.chapter_title}" if p.chapter_number else p.chapter_title
     if p.start_page == p.end_page:
         return f"{chapter}, page {p.start_page + 1}"

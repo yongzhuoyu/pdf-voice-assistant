@@ -48,7 +48,7 @@ def test_citation_spanning_a_page_break_keeps_both_pages(monkeypatch):
     assert [(c.start_page, c.end_page) for c in answer.citations] == [(4, 5)]
 
 
-def test_document_title_uses_printed_page_numbers(monkeypatch):
+def test_document_title_counts_pages_from_one(monkeypatch):
     _, sent = _answer_with_citation(monkeypatch, start=8, end=18)
     document = sent["messages"][0]["content"][0]
     assert document["title"] == "Chapter 2: Branching, pages 5–7"

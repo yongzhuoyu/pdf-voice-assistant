@@ -94,7 +94,9 @@ def contextualize(
     import threading
     from concurrent.futures import ThreadPoolExecutor
 
-    client = anthropic.Anthropic(api_key=config.require_anthropic_key())
+    # One call that fails for good fails the whole book, so outlast a rate limit
+    # (the SDK backs off between retries; its default is 2).
+    client = anthropic.Anthropic(api_key=config.require_anthropic_key(), max_retries=8)
     chapter_text = {c.index: c.text for c in book.chapters}
     chapter_title = {c.index: c.title for c in book.chapters}
 

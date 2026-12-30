@@ -93,8 +93,10 @@ class HybridIndex:
 
     def bm25_search(self, query: str, k: int) -> list[tuple[str, float]]:
         scores = self._bm25.get_scores(_tokenize(query))
-        ranked = sorted(zip(self._bm25_ids, scores), key=lambda x: x[1], reverse=True)
-        return ranked[:k]
+        # A zero score means no shared word. Keeping those would fill the list
+        # with arbitrary passages, which rank fusion would then reward.
+        matches = [(cid, score) for cid, score in zip(self._bm25_ids, scores) if score > 0]
+        return sorted(matches, key=lambda x: x[1], reverse=True)[:k]
 
 
 def build_index(chunked: ChunkedBook, document_id: str | None = None) -> HybridIndex:

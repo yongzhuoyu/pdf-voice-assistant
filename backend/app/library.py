@@ -121,9 +121,9 @@ def update_record(doc_id: str, **changes) -> None:
 
 
 def find_by_content_hash(content_hash: str) -> DocumentRecord | None:
-    """Return an existing document with the same PDF content, if any."""
+    """Return the ready or indexing document with the same PDF content, if any."""
     for rec in _load_registry().values():
-        if rec.content_hash and rec.content_hash == content_hash:
+        if rec.content_hash == content_hash and rec.status != STATUS_FAILED:
             return rec
     return None
 

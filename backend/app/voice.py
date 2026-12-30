@@ -16,6 +16,8 @@ endpoint code — only the implementation passed to it changes.
 
 from __future__ import annotations
 
+import re
+import textwrap
 from typing import Protocol
 
 import httpx
@@ -24,6 +26,9 @@ from app import config
 
 _DG_LISTEN = "https://api.deepgram.com/v1/listen"
 _DG_SPEAK = "https://api.deepgram.com/v1/speak"
+
+# Deepgram rejects longer text with a 413.
+MAX_TTS_CHARS = 2000
 
 # Reasonable network timeout: ASR/TTS on a short clip is quick, but allow slack.
 _TIMEOUT = httpx.Timeout(30.0)
@@ -91,5 +96,20 @@ def synthesize(text: str) -> bytes:
     key = config.require_deepgram_key()
     params = {"model": config.TTS_MODEL, "encoding": "mp3"}
     headers = {"Authorization": f"Token {key}", "Content-Type": "application/json"}
-    resp = _post(_DG_SPEAK, params=params, headers=headers, json={"text": text})
-    return resp.content
+    # MP3 is a stream of independent frames, so the pieces can simply be joined.
+    return b"".join(
+        _post(_DG_SPEAK, params=params, headers=headers, json={"text": piece}).content
+        for piece in _speakable_pieces(text)
+    )
+
+
+def _speakable_pieces(text: str) -> list[str]:
+    """Split text at sentence ends into pieces of at most MAX_TTS_CHARS."""
+    pieces: list[str] = []
+    for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
+        for part in textwrap.wrap(sentence, MAX_TTS_CHARS):  # splits only an over-long sentence
+            if pieces and len(pieces[-1]) + 1 + len(part) <= MAX_TTS_CHARS:
+                pieces[-1] += " " + part
+            else:
+                pieces.append(part)
+    return pieces

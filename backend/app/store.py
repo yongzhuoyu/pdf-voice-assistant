@@ -11,6 +11,7 @@ exactly what got indexed.
 from __future__ import annotations
 
 import json
+import string
 from dataclasses import asdict
 from pathlib import Path
 
@@ -39,6 +40,12 @@ def load_chunks(path: Path) -> ChunkedBook:
     return ChunkedBook(parents=parents, children=children)
 
 
+def display_title(title: str) -> str:
+    """"THE LAST CHAPTER" -> "The Last Chapter"; other titles keep their case."""
+    # capwords, because str.title() would give "The Engineer'S Thumb".
+    return string.capwords(title) if title.isupper() else title
+
+
 def document_info(chunked: ChunkedBook) -> dict:
     """
     Derive the chapter list (and a fallback page estimate) from the chunks.
@@ -56,9 +63,7 @@ def document_info(chunked: ChunkedBook) -> dict:
         if p.chapter_index not in chapters:
             chapters[p.chapter_index] = {
                 "number": p.chapter_number,
-                # Only ALL-CAPS headings need recasing; .title() would turn
-                # "Git and Other Systems" into "Git And Other Systems".
-                "title": p.chapter_title.title() if p.chapter_title.isupper() else p.chapter_title,
+                "title": display_title(p.chapter_title),
             }
     ordered = [chapters[i] for i in sorted(chapters)]
     return {
