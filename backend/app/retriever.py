@@ -4,8 +4,8 @@ from. This is the last and most decisive stage of retrieval quality.
 
 Pipeline (each step is a known, measurable improvement over naive top-k):
 
-  1. Hybrid search: run dense (semantic) and BM25 (lexical) in parallel. Each
-     returns its own ranked candidate list.
+  1. Hybrid search: run dense (semantic) and BM25 (lexical) one after the
+     other. Each returns its own ranked candidate list.
   2. Reciprocal Rank Fusion (RRF): merge the two lists by RANK, not score, so we
      don't have to reconcile incomparable score scales. A chunk ranked highly by
      either method floats up; a chunk ranked highly by BOTH wins.

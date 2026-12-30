@@ -20,8 +20,11 @@ either method is not the most accurate way to pick the *final* few passages.
 
 Run a three-stage retrieval pipeline (in `retriever.py`):
 
-1. **Hybrid search.** Run dense (Chroma) and BM25 in parallel, each returning its
-   own ranked candidate list.
+1. **Hybrid search.** Run dense (Chroma) and BM25, each returning its own
+   ranked candidate list. *(Correction, 2026-12-30: an earlier version said "in
+   parallel"; the code runs them one after the other. Both are fast next to
+   the Claude call that follows, so parallelising them was not worth the extra
+   code.)*
 2. **Reciprocal Rank Fusion (RRF).** Merge the two lists by *rank*, not score:
    `score(d) = Σ 1 / (k + rank(d))` over both lists, with `k = 60` (the constant
    from the original RRF paper). This sidesteps the incomparable-scales problem

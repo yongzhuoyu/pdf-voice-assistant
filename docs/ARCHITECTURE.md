@@ -20,7 +20,7 @@ backend orchestrates them.
 flowchart LR
     user([User<br/>uploads a PDF, asks by voice])
 
-    subgraph app [Voice-Grounded PDF Q&A]
+    subgraph app [Ask the Book]
         fe[React frontend<br/>upload, mic, playback]
         be[FastAPI backend<br/>ingestion + retrieval + voice]
     end
@@ -74,6 +74,8 @@ flowchart TB
             answerer[answerer.py<br/>grounded answer + citations]
         end
 
+        suggestions[suggestions.py<br/>starter questions per book]
+
         voice[voice.py<br/>Deepgram ASR + TTS]
         store[store.py<br/>chunk persistence]
     end
@@ -84,9 +86,9 @@ flowchart TB
     api --> answerer
     api --> voice
     library --> ingest
+    library --> suggestions
     ingest --> store
-    retriever --> store
-    answerer --> retriever
+    library -->|loads chunks + index back for the retriever| store
 ```
 
 | Module | Responsibility |
@@ -124,13 +126,13 @@ sequenceDiagram
     API->>Lib: create document, start indexing thread
     API-->>U: 200 {id, status: indexing}
 
-    loop background
-        Lib->>Lib: parse PDF -> chapters (font-size detection)
-        Lib->>Lib: chunk -> parents (~1200 tok) + children (~300 tok)
-        Lib->>Claude: contextualize each child (prompt caching)
-        Lib->>Store: persist contextualized chunks + build dense/BM25 index
-        Lib->>Claude: generate starter questions for this book
-    end
+    Note over Lib: background thread: each step runs once, in order
+    Lib->>Lib: 1. parse PDF -> chapters and pages (font-size detection)
+    Lib->>Lib: 2. chunk -> parents (~1200 tok) + children (~300 tok)
+    Lib->>Claude: 3. contextualize each child (prompt caching)
+    Lib->>Store: 4. save chunks + build dense/BM25 index
+    Lib->>Claude: 5. generate starter questions for this book
+    Lib->>Lib: mark document ready
 
     U->>API: GET /documents/{id} (polling)
     API-->>U: {status, progress, stage}
@@ -215,13 +217,13 @@ search:
 
 ```mermaid
 flowchart TB
-    q[Question] --> dense[Dense search<br/>semantic, Chroma]
-    q --> bm25[BM25 search<br/>lexical, keywords]
+    q[Question] --> dense[Dense search<br/>semantic, Chroma<br/>top 20 children]
+    q --> bm25[BM25 search<br/>lexical, keywords<br/>top 20 children]
     dense --> rrf[Reciprocal Rank Fusion<br/>merge by rank, not score]
     bm25 --> rrf
-    rrf --> rerank[Cross-encoder rerank<br/>reads query + chunk together]
-    rerank --> expand[Parent expansion<br/>child match to parent span]
-    expand --> ans[Top-k passages to the LLM]
+    rrf --> rerank[Cross-encoder rerank<br/>reads query + chunk together<br/>best 20 fused candidates]
+    rerank --> expand[Parent expansion<br/>child match to its parent span,<br/>duplicates removed]
+    expand --> ans[Top 5 parent passages to the LLM]
 ```
 
 1. **Hybrid search.** Dense (vector) search matches meaning and handles
@@ -256,8 +258,9 @@ and [ADR-0005](./adr/0005-grounded-answers-native-citations.md).
   (`doc_<id>`) and its own chunk file, so books never bleed into each other's
   answers and one can be deleted cleanly.
 - **Background indexing with a registry.** A JSON registry tracks every book and
-  its status; indexing runs off the request thread; orphaned jobs from a crash
-  are recovered on the next startup.
+  its status; indexing runs off the request thread. If the server restarts
+  mid-index, the next startup marks that job as failed (so the UI stops
+  waiting); it is not resumed, and the book has to be uploaded again.
 - **Pluggable voice.** Text-to-speech sits behind a small interface so the voice
   provider can be swapped without touching the pipeline.
 - **Concurrency safety.** The registry is guarded by a lock and written
