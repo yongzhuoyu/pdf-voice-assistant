@@ -34,7 +34,7 @@ and **chunking**.
   headings.
 - *Page blocks* — a PDF with neither is split into 20-page blocks.
 
-**Chunker (6 tests)** — every child chunk links back to a real parent, child
+**Chunker (7 tests)** — every child chunk links back to a real parent, child
 page numbers fall within their chapter's range, chunk sizes land near the target,
 the packer never exceeds the max token budget, the sentence splitter keeps its
 terminators, and all chunk IDs are unique. A regression test builds a chapter

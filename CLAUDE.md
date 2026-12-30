@@ -132,19 +132,24 @@ index both books beforehand; don't upload live.
 ## Status
 
 **Working:** upload → index → Ask by text or voice, with citations and
-out-of-scope detection. 15 unit tests pass (parser, chunker) on a synthetic
+out-of-scope detection. 27 unit tests pass (parser, chunker, answerer, API) on a synthetic
 fixture.
 
 **Known bugs — Phase 1 fixes, in this order:**
 
-1. **Wrong citation pages.** `chunker.py` (~lines 146 and 159) searches for
-   whitespace-collapsed chunk text inside raw chapter text that still has
-   newlines; the search fails and falls back to the chapter's first page.
-   Measured on Sherlock: ~49% of children cite the wrong page.
-2. **`/voice` blocks the server.** It is `async def` but makes only blocking
-   calls, so one voice request freezes every other request.
-3. **Citations lose precision.** `answerer.py` discards the citation
-   character offsets, and document titles use 0-based page numbers.
+1. ~~Wrong citation pages~~ — **fixed 2026-12-30**: the chunker searched for
+   whitespace-collapsed text in raw text and fell back to the chapter's first
+   page; it now records each word's page and reads pages from word positions.
+   On Pro Git, 462 of 743 children (62%) had cited a different page.
+2. ~~`/voice` blocks the server~~ — **fixed 2026-12-30**: `/voice` and
+   `POST /documents` were `async def` but made only blocking calls, so they
+   froze the event loop; both are plain `def` now and run in FastAPI's
+   thread pool. A test checks `/health` answers while `/voice` is busy.
+3. ~~Citations lose precision~~ — **fixed 2026-12-30**: citations now cite
+   the page(s) of the quoted span, from Claude's character offsets and each
+   parent's `page_breaks` (before, nearly every citation showed the parent's
+   2–3 page range); titles sent to Claude use printed 1-based pages and omit
+   an empty chapter number.
 4. ~~Docs overclaim~~ — **fixed 2026-12-30**: "parallel" search corrected in
    `retriever.py` and ADR 0004; orphaned-job "recovery" corrected in
    ARCHITECTURE.md; diagrams checked against the code and all six render.

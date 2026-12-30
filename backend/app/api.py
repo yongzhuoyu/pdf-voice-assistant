@@ -6,6 +6,9 @@ Design notes:
 - Retrievers are expensive to load (cross-encoder + Chroma collection), so we
   cache one per document and reuse it across requests, loading lazily on first
   use. Think of it like a connection pool, keyed by document.
+- Every route is a plain `def`: each makes blocking calls (Deepgram, Claude,
+  PDF parsing), and FastAPI runs `def` routes in a thread pool, so one slow
+  request does not hold up the others.
 - Uploading a book kicks off indexing in a BACKGROUND thread (one LLM call per
   chunk; quick for a short book, longer for a large one). The upload request
   returns immediately with a document id; the UI polls /documents/{id} for
@@ -167,10 +170,10 @@ def document_status(doc_id: str):
 
 
 @app.post("/documents")
-async def upload_document(file: UploadFile = File(...), title: str | None = Form(None)):
+def upload_document(file: UploadFile = File(...), title: str | None = Form(None)):
     if not (file.filename or "").lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="please upload a .pdf file")
-    pdf_bytes = await file.read()
+    pdf_bytes = file.file.read()
     if not pdf_bytes:
         raise HTTPException(status_code=400, detail="empty file")
 
@@ -239,8 +242,8 @@ def ask(req: AskRequest):
 
 
 @app.post("/voice", response_model=VoiceResponse)
-async def voice_ask(audio: UploadFile = File(...), doc_id: str | None = Form(None)):
-    audio_bytes = await audio.read()
+def voice_ask(audio: UploadFile = File(...), doc_id: str | None = Form(None)):
+    audio_bytes = audio.file.read()
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="empty audio upload")
 
