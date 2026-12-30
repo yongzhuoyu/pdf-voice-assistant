@@ -54,18 +54,19 @@ class RetrieverCache:
         self._lock = threading.Lock()
 
     def get(self, doc_id: str):
-        with self._lock:
-            if doc_id in self._by_doc:
-                return self._by_doc[doc_id]
+        with self._lock:  # held while loading, so a book is loaded only once
+            if doc_id not in self._by_doc:
+                self._by_doc[doc_id] = self._load(doc_id)
+            return self._by_doc[doc_id]
+
+    def _load(self, doc_id: str) -> tuple:
         rec = library.get_document(doc_id)
         if not rec or rec.status != library.STATUS_READY:
             raise HTTPException(status_code=409, detail="document is not ready")
         chunked, index = library.load_document(doc_id)
         retriever = Retriever(index, chunked)
         info = library.document_info_for(doc_id, chunked, rec.title, rec.n_pages)
-        with self._lock:
-            self._by_doc[doc_id] = (retriever, chunked, info)
-        return self._by_doc[doc_id]
+        return retriever, chunked, info
 
     def evict(self, doc_id: str):
         with self._lock:
@@ -109,13 +110,13 @@ def claude_error(request: Request, exc: anthropic.APIError):
     return JSONResponse(status_code=502, content={"detail": detail})
 
 
-@app.exception_handler(config.MissingKeyError)
 @app.exception_handler(EmbeddingError)
 def embedding_error(request: Request, exc: EmbeddingError):
     _log.error("Gemini request failed", exc_info=exc)
     return JSONResponse(status_code=502, content={"detail": str(exc)})
 
 
+@app.exception_handler(config.MissingKeyError)
 def missing_key_error(request: Request, exc: config.MissingKeyError):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
@@ -142,7 +143,8 @@ class AskResponse(BaseModel):
 
 class VoiceResponse(AskResponse):
     transcript: str
-    audio_base64: str
+    audio_base64: str         # empty if speech failed; see audio_error
+    audio_error: str = ""
     audio_mime: str = "audio/mpeg"
 
 
@@ -242,6 +244,9 @@ def upload_document(file: UploadFile = File(...), title: str | None = Form(None)
 
 @app.delete("/documents/{doc_id}")
 def delete_document(doc_id: str):
+    rec = library.get_document(doc_id)
+    if rec and rec.status == library.STATUS_INDEXING:
+        raise HTTPException(status_code=409, detail="this book is still being prepared.")
     if not library.delete_document(doc_id):
         raise HTTPException(status_code=404, detail="document not found (or cannot be removed)")
     app.state.cache.evict(doc_id)
@@ -278,6 +283,8 @@ def voice_ask(audio: UploadFile = File(...), doc_id: str | None = Form(None)):
     audio_bytes = audio.file.read()
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="empty audio upload")
+    if len(audio_bytes) > config.MAX_AUDIO_MB * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="that recording is too long.")
 
     content_type = audio.content_type or "audio/webm"
     try:
@@ -293,14 +300,17 @@ def voice_ask(audio: UploadFile = File(...), doc_id: str | None = Form(None)):
     passages = retriever.retrieve(transcript)
     answer = generate_answer(transcript, passages)
 
+    # The written answer is worth showing even if it can't be read aloud.
+    audio_out, audio_error = b"", ""
     try:
         audio_out = voice.synthesize(answer.text)
     except voice.VoiceError as e:
-        raise HTTPException(status_code=e.status_code, detail=e.message) from e
+        audio_error = e.message
 
     base = _to_response(answer)
     return VoiceResponse(
         **base.model_dump(),
         transcript=transcript,
         audio_base64=base64.b64encode(audio_out).decode("ascii"),
+        audio_error=audio_error,
     )

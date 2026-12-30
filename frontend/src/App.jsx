@@ -485,7 +485,7 @@ function IndexingBanner({ uploading }) {
         <div className="indexing-fill" style={{ width: `${pct}%` }} />
       </div>
       <p className="indexing-stage">
-        {uploading.stage} — this can take a minute or more for a full-length book.
+        {uploading.stage} — this can take several minutes for a full-length book.
       </p>
     </div>
   );
@@ -563,6 +563,9 @@ function Answer({ result, playing, onStop, onReplay, hasAudio }) {
           ))}
         </div>
 
+        {result.audio_error && (
+          <p className="status-line">This answer couldn’t be read aloud: {result.audio_error}</p>
+        )}
         {hasAudio && (
           <div className="audio-bar">
             {playing ? (

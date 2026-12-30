@@ -71,7 +71,9 @@ under a second while a `/voice` request is blocked inside speech-to-text (it
 would wait for it if the route ran on the event loop), and an upload that is
 not a readable PDF is rejected with a 400. A failed Claude call or a missing
 key reaches the browser as a readable error, and uploading a book that is
-already being indexed does not start a second job.
+already being indexed does not start a second job. If speech fails, the written
+answer is still returned; an oversized recording is rejected; and a book can't
+be removed while it is being indexed.
 
 Run them:
 

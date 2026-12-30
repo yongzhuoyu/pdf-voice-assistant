@@ -66,7 +66,8 @@ class Answer:
 
 
 def generate_answer(question: str, passages: list[RetrievedPassage]) -> Answer:
-    client = anthropic.Anthropic(api_key=config.require_anthropic_key())
+    client = anthropic.Anthropic(
+        api_key=config.require_anthropic_key(), timeout=config.ANSWER_TIMEOUT)
 
     if not passages:
         return Answer(text="The book does not appear to cover that.", out_of_scope=True)

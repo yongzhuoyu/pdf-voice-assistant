@@ -134,36 +134,22 @@ index both books beforehand; don't upload live.
 ## Status
 
 **Working:** upload → index → Ask by text or voice, with citations and
-out-of-scope detection. 35 unit tests pass.
+out-of-scope detection. 49 unit tests pass.
 
-**End-to-end check, 2026-12-30** (OpenStax book, real browser and services):
-460 passages indexed in 61 s; 11 questions answered in 2.5–7 s; all 31
-citations found on the page they name; voice round trip 11.9 s. Pro Git parses
-(20 chapters) but has not been indexed since the parser changed.
+**End-to-end check, 2026-12-30** (OpenStax book, real browser and services,
+before the Gemini and header changes): 11 questions answered in 2.5–7 s, all 31
+citations on the page they name, voice round trip 11.9 s. **To repeat** on both
+books once they are re-indexed with the current code.
 
-**Fixed in Phase 1:** chapter detection (ADR 0008), citation pages and their
-precision, blocking `/voice` and upload routes, docs overclaims, scanned PDFs,
-Claude errors shown as "can't reach the server", speech for answers over 2,000
-characters, zero-score keyword matches, duplicate indexing jobs, late answers
-appearing under another book, audio playing into the microphone.
+**Embeddings:** Gemini (ADR 0009), verified live on the free tier (30,000
+tokens a minute, so about 5½ minutes for OpenStax).
 
-**Known bugs:**
+**Known bugs:** none open. Phase 1 fixes are in the git history, each with a
+regression test where the behaviour can be tested.
 
-1. **Meaning search ignores the end of most passages.** Chroma's default
-   embedder (`all-MiniLM-L6-v2`, local) truncates input at 256 word-pieces;
-   a child (~300 tokens) plus its context sentence is ~350–400, so the tail
-   of most children is never embedded (verified 2026-12-30; BM25 still sees
-   it). Fix: a longer-input embedder — likely Gemini `gemini-embedding-001`
-   (2,048 tokens; one of the two best in Anthropic's tests) — kept
-   switchable in `config.py` so Phase 5 can compare the two.
-2. **Running headers pollute the text.** Printed page numbers and headers are
-   kept, so a quote can read "...have different 3.5 • Tuple basics 81
-   mutability". Fix before paying to index Pro Git: it changes the chunks.
-
-**Reliability gaps to weigh (not all will be fixed):** no limit on concurrent
-indexing jobs; SDK default timeouts; no audio size limit; a speech failure
-loses the written answer; deleting a book while it is indexing leaves files
-behind. Page numbers shown are the PDF's, not the printed ones.
+**Known limits:** page numbers shown are the PDF's, not the printed ones; if
+embedding fails after the Claude step, uploading again pays for that step
+again; questions share Gemini's per-minute limit with any indexing in progress.
 
 **No evaluation set at the moment.** The old one (a synthetic lighthouse
 book: ~12 chunks, a unique proper noun in every question, recall checked per

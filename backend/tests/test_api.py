@@ -89,3 +89,34 @@ def test_uploading_a_book_that_is_already_indexing_does_not_start_again(
                         lambda *a, **k: pytest.fail("started a second indexing job"))
     response = client.post("/documents", files={"file": ("b.pdf", plain_pdf.read_bytes())})
     assert response.json() == {"id": "book-1", "status": "indexing", "duplicate": True}
+
+
+def test_a_speech_failure_still_returns_the_written_answer(client, monkeypatch):
+    def no_speech(text):
+        raise api.voice.VoiceError("Could not reach Deepgram.", status_code=503)
+
+    passages = SimpleNamespace(retrieve=lambda question: [])
+    monkeypatch.setattr(api.app.state.cache, "get", lambda doc_id: (passages, None, None))
+    monkeypatch.setattr(api.voice, "transcribe", lambda *a, **k: "Why?")
+    monkeypatch.setattr(api, "generate_answer", lambda *a: api.Answer(text="Because."))
+    monkeypatch.setattr(api.voice, "synthesize", no_speech)
+    response = client.post("/voice", data={"doc_id": "book"}, files={"audio": ("q.webm", b"audio")})
+    body = response.json()
+    assert response.status_code == 200
+    assert body["answer"] == "Because."
+    assert body["audio_base64"] == ""
+    assert body["audio_error"] == "Could not reach Deepgram."
+
+
+def test_an_oversized_recording_is_rejected(client, monkeypatch):
+    monkeypatch.setattr(api.config, "MAX_AUDIO_MB", 0)
+    response = client.post("/voice", files={"audio": ("q.webm", b"audio")})
+    assert response.status_code == 413
+
+
+def test_a_book_cannot_be_removed_while_it_is_being_indexed(client, monkeypatch):
+    record = api.library.DocumentRecord(
+        id="book-1", title="Book", status=api.library.STATUS_INDEXING)
+    monkeypatch.setattr(api.library, "get_document", lambda _: record)
+    monkeypatch.setattr(api.library, "delete_document", lambda _: pytest.fail("deleted"))
+    assert client.delete("/documents/book-1").status_code == 409
