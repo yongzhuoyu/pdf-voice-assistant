@@ -14,8 +14,7 @@ and nothing else. Two risks remain after good retrieval:
    user cannot see *where* it came from in the book.
 
 A third requirement is graceful refusal: when the book does not contain the
-answer, the system should say so plainly rather than guess. The assignment
-rewards this "the book doesn't cover that" behavior.
+answer, the system should say so plainly rather than guess.
 
 ## Decision
 

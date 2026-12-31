@@ -9,8 +9,7 @@ claim in the answer can be traced back to a specific passage, which we map to a
 chapter + page for the UI's citation panel.
 
 Out-of-scope handling: if the documents don't contain the answer, we instruct
-Claude to say so plainly rather than inventing one. This is the "the book doesn't
-cover that" behavior the rubric rewards.
+Claude to say so plainly rather than inventing one.
 """
 
 from __future__ import annotations

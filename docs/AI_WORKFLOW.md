@@ -1,9 +1,6 @@
 # AI-Assisted Workflow
 
-The assignment asks for "a disciplined AI-assisted workflow" and looks at "the
-critical judgment you apply when working with AI, and how effectively you prompt
-to reach a strong result in fewer iterations." This document is an honest account
-of how this project was actually built with an AI coding assistant (Claude Code) —
+This document is an honest account of how this project was actually built with an AI coding assistant (Claude Code) —
 including the places where the right move was to *overrule* it.
 
 The short version: the AI was used as a fast, knowledgeable pair-programmer, not
@@ -18,11 +15,9 @@ git history (39 feature-split commits) is the audit trail.
 **1. Decide the architecture first, then let the AI implement within it.**
 The retrieval design — Contextual Retrieval, parent-child chunking, hybrid search
 with RRF and reranking — was chosen deliberately and up front (see the
-[ADRs](./adr/)), based on the assignment's explicit hint that naive chunking has
-poor recall. The AI then implemented each stage. This ordering matters: handing
+[ADRs](./adr/)), because naive fixed-size chunking has poor recall. The AI then implemented each stage. This ordering matters: handing
 an AI a vague "build a RAG system" prompt yields a generic fixed-size-chunk
-pipeline, which is exactly what the rubric warns against. The strong result came
-from constraining the AI with a researched design, not from asking it to invent
+pipeline, with exactly that weakness. The strong result came from constraining the AI with a researched design, not from asking it to invent
 one.
 
 **2. Build in independently testable layers.**
@@ -56,7 +51,7 @@ patterns. That would have broken on any other book. The fix was to reject the
 shortcut entirely and require a *general* method: detect headings by font size
 (headings are set larger than body text), with no list of expected titles. This
 is the difference between a demo that works on one PDF and a system that works on
-the assignment's actual requirement ("upload a PDF book").
+any book a reader uploads.
 → commit `Detect chapters by font size, not a hard-coded title list`
 
 **"Index ready" and other developer jargon in the UI.**
@@ -67,10 +62,9 @@ language, not the implementer's.
 → commits `Remove dev jargon and the 'Ready' status indicator from the UI`
 
 **The generic "AI-template" look.**
-The first UI was clean but generic — exactly the look the rubric tells you to
-avoid. It was redesigned into a distinctive "Bold Editorial" theme. An AI will
+The first UI was clean but generic — the look of any quickly generated page. It was redesigned into a distinctive "Bold Editorial" theme. An AI will
 happily produce a competent, forgettable interface; recognizing that "competent
-but generic" fails this particular brief was a human call.
+but generic" was not good enough was a human call.
 → commit `Redesign UI: Bold Editorial theme`
 
 **Non-deterministic out-of-scope handling, then a contradictory banner.**

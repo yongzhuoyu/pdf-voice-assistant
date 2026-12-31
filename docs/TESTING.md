@@ -1,8 +1,6 @@
 # Testing & Acceptance Strategy
 
-The assignment asks for "a clear testing/acceptance strategy (unit, integration,
-end-to-end, and/or answer-quality evaluation)." This project uses all four,
-because each proves something the others cannot:
+This project uses four layers of testing, because each proves something the others cannot:
 
 | Layer | Proves | Where |
 |---|---|---|
@@ -13,8 +11,7 @@ because each proves something the others cannot:
 
 The key idea: a green unit suite proves the chunker splits text correctly. It
 does **not** prove the system answers questions well. That is what the
-answer-quality evaluation is for, and it is the layer most aligned with how the
-assignment is graded.
+answer-quality evaluation is for.
 
 ---
 
@@ -148,8 +145,8 @@ the heavy RAGAS dependency.
 | **Faithfulness** | Is every claim supported by the retrieved passages, with nothing invented? | LLM judge. |
 | **Out-of-scope accuracy** | For unanswerable questions, did the system refuse instead of hallucinating? | Deterministic — did the `out_of_scope` flag fire? |
 
-Context recall is the purest signal of **retrieval quality** — the thing the
-rubric weighs most — and it is scored deterministically so it cannot be flattered
+Context recall is the purest signal of **retrieval quality** — the stage
+everything after it depends on — and it is scored deterministically so it cannot be flattered
 by a generous judge. Correctness and faithfulness are semantic ("two centuries"
 and "more than 200 years" are both right), so they use a strong model as judge,
 which is exactly how RAGAS scores them. Every judged verdict is saved with a

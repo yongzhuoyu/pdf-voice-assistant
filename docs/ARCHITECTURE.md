@@ -232,8 +232,8 @@ weights load.
 
 ## 5. The retrieval pipeline in detail
 
-This is the part the assignment weighs most heavily ("naive fixed-size chunking
-has limited recall; research current methods"). The design follows Anthropic's
+Answer quality depends most on this part: Claude can only answer from the
+passages it is given. The design follows Anthropic's
 **Contextual Retrieval** work and adds structure the generic approach cannot
 assume — namely that a book has chapters and pages.
 

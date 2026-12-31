@@ -5,10 +5,6 @@
 
 ## Context
 
-The assignment is explicit: *"Naive fixed-size chunking has limited recall;
-research current retrieval methods and apply what works."* This is the graded
-centerpiece, so the chunking strategy needed to be better than the default.
-
 Naive chunking splits a document into fixed-size windows and embeds each one as
 written. The failure is well known: a chunk that reads *"It was rebuilt in 1882
 from interlocking granite"* has lost the fact that "it" is the Eddystone
@@ -37,7 +33,7 @@ rest out concurrently.
 ## Consequences
 
 **Positive**
-- Directly targets the recall problem the rubric calls out, with a method backed
+- Directly targets the recall problem described above, with a method backed
   by a published benchmark rather than intuition.
 - The situating sentence helps both halves of hybrid search — the dense vector
   *and* the BM25 keywords — because both index the contextualized text.

@@ -24,7 +24,7 @@ point of an ADR is to preserve the reasoning as it was at the time.
 
 ## Why these and not others
 
-The assignment is graded on retrieval quality, so the cluster of retrieval
+Answer quality depends most on retrieval, so the cluster of retrieval
 decisions ([0002](./0002-contextual-retrieval.md)–[0005](./0005-grounded-answers-native-citations.md))
 is where the real reasoning lives. The infrastructure choices
 ([0001](./0001-backend-python-fastapi.md), [0006](./0006-deepgram-voice-chroma-store.md))

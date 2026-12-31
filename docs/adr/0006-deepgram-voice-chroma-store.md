@@ -6,9 +6,9 @@
 ## Context
 
 Two infrastructure choices needed making, and the guiding principle for both was
-to **spend the project's complexity budget on retrieval, not on plumbing**. The
-assignment explicitly allows any cloud ASR/TTS/LLM service and free trial tiers,
-and says self-hosting models is not required.
+to **spend the project's complexity budget on retrieval, not on plumbing**.
+Managed cloud services with free tiers are acceptable; self-hosting models is
+not a goal.
 
 **Voice (ASR + TTS).** The pipeline needs speech-to-text on the way in and
 text-to-speech on the way out. Options ranged from browser-native APIs (zero

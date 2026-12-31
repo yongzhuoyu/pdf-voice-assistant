@@ -1,8 +1,7 @@
 """
 Answer-quality evaluation harness (RAGAS-style).
 
-The assignment's make-or-break criterion is retrieval quality: "answers must be
-genuinely usable." A green unit-test suite proves the chunker splits correctly;
+A green unit-test suite proves the chunker splits correctly;
 it does NOT prove the system answers questions well. This harness does — it runs
 a hand-written question set (eval/qa_set.json) end-to-end through the real
 retrieval + generation pipeline and scores four metrics, the same dimensions the
@@ -12,7 +11,7 @@ RAGAS framework measures, computed here without the heavy RAGAS dependency:
                                   the answer? Scored deterministically by checking
                                   whether the expected chapter is in the retrieved
                                   top-k. This is the purest signal of retrieval
-                                  quality, the rubric's centerpiece.
+                                  quality.
   - Answer Correctness          : does the generated answer contain the expected
                                   fact? Scored by an LLM judge (the answer model).
   - Faithfulness (grounding)    : is every claim in the answer supported by the
