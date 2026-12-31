@@ -27,7 +27,7 @@ def _answer_with_citation(monkeypatch, start: int, end: int):
                 cited_text=PASSAGE.text[start:end],
                 start_char_index=start, end_char_index=end,
             )
-            return SimpleNamespace(content=[
+            return SimpleNamespace(stop_reason="end_turn", content=[
                 SimpleNamespace(type="text", text="[ANSWERED] ", citations=None),
                 SimpleNamespace(type="text", text="Three and four.", citations=[citation]),
             ])
@@ -60,3 +60,15 @@ def test_document_title_without_a_chapter_number():
         start_page=0, end_page=0, text="text", rerank_score=1.0,
     )
     assert answerer._source_title(passage) == "Getting Started, page 1"
+
+
+def test_refused_question_still_gets_a_reply(monkeypatch):
+    refusal = SimpleNamespace(stop_reason="refusal", content=[])
+    client = SimpleNamespace(messages=SimpleNamespace(create=lambda **_: refusal))
+    monkeypatch.setattr(answerer.anthropic, "Anthropic", lambda **_: client)
+    monkeypatch.setattr(answerer.config, "require_anthropic_key", lambda: "test-key")
+
+    answer = answerer.generate_answer("A question", [PASSAGE])
+
+    assert answer.text  # speech needs something to read
+    assert not answer.out_of_scope and not answer.citations

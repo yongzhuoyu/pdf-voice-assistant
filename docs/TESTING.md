@@ -46,10 +46,11 @@ whose words name their own page, with line breaks inside sentences and a
 sentence repeated on every page, and checks that every chunk cites the page
 its text is actually on.
 
-**Answerer (4 tests)** — with a stub in place of the Claude API: a quote cites
+**Answerer (5 tests)** — with a stub in place of the Claude API: a quote cites
 the page it is on, not its passage's whole range; a quote across a page break
 cites both pages; the passage titles Claude sees use 1-based PDF page
-numbers and leave out an empty chapter number.
+numbers and leave out an empty chapter number; a refused question still gets
+a reply to show and speak.
 
 **Search and titles (3 tests)** — keyword search returns only passages that
 share a word with the question; only ALL-CAPS titles are recased; several
@@ -143,7 +144,7 @@ the heavy RAGAS dependency.
 | Metric | What it measures | How it is scored |
 |---|---|---|
 | **Context recall** | Did retrieval surface the passage that holds the answer? | Deterministic — is the expected chapter in the retrieved top-k? |
-| **Answer correctness** | Does the answer convey the right fact? | LLM judge (claude-opus-4-8), strict 0/1 verdict. |
+| **Answer correctness** | Does the answer convey the right fact? | LLM judge (`config.ANSWER_MODEL`), strict 0/1 verdict. |
 | **Faithfulness** | Is every claim supported by the retrieved passages, with nothing invented? | LLM judge. |
 | **Out-of-scope accuracy** | For unanswerable questions, did the system refuse instead of hallucinating? | Deterministic — did the `out_of_scope` flag fire? |
 

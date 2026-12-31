@@ -43,7 +43,7 @@ Pipeline: **ASR → retrieve → grounded generation → TTS**.
 | `backend/app/config.py` | Every model name, limit and tuning knob |
 | `frontend/src/` | React + Vite. `App.jsx` (one large component — to be split), `api.js`, `useRecorder.js` |
 | `backend/eval/` | Answer-quality harness (`run_eval.py`, `qa_set.json`) |
-| `docs/` | `ARCHITECTURE.md`, `TESTING.md`, `AI_WORKFLOW.md`, ADRs 0001–0009 |
+| `docs/` | `ARCHITECTURE.md`, `TESTING.md`, `AI_WORKFLOW.md`, ADRs 0001–0010 |
 
 Why each choice was made is in `docs/adr/`. Read the relevant ADR before
 changing a design decision, and write a new ADR when you make one.
@@ -134,7 +134,7 @@ index both books beforehand; don't upload live.
 ## Status
 
 **Working:** upload → index → Ask by text or voice, with citations and
-out-of-scope detection. 51 unit tests pass.
+out-of-scope detection. 52 unit tests pass.
 
 **End-to-end check, 2026-12-30** (both sample books, real browser and
 services): 21 questions, all 96 citations on the pages they name, voice round

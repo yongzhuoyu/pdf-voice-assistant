@@ -23,7 +23,7 @@ def main() -> None:
 
     resp = client.messages.create(
         model=config.ANSWER_MODEL,
-        max_tokens=32,
+        max_tokens=1024,
         messages=[{"role": "user", "content": "Reply with exactly: pipeline ready"}],
     )
 

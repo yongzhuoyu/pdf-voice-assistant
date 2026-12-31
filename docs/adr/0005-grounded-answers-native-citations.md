@@ -1,6 +1,6 @@
 # 0005 — Grounded answers with native citations
 
-**Status:** Accepted
+**Status:** Accepted; the model was replaced by [0010](./0010-opus-5-6-answers.md)
 **Date:** 2026-06-25
 
 ## Context

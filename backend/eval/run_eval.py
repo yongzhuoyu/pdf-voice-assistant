@@ -14,7 +14,7 @@ RAGAS framework measures, computed here without the heavy RAGAS dependency:
                                   top-k. This is the purest signal of retrieval
                                   quality, the rubric's centerpiece.
   - Answer Correctness          : does the generated answer contain the expected
-                                  fact? Scored by an LLM judge (claude-opus-4-8).
+                                  fact? Scored by an LLM judge (the answer model).
   - Faithfulness (grounding)    : is every claim in the answer supported by the
                                   retrieved passages, with no invented detail?
                                   Scored by an LLM judge.
@@ -85,7 +85,7 @@ def _ask_judge(client: anthropic.Anthropic, prompt: str) -> tuple[int, str]:
     """Ask the judge for a strict 0/1 verdict and a one-line reason."""
     resp = client.messages.create(
         model=config.ANSWER_MODEL,
-        max_tokens=200,
+        max_tokens=1024,
         system=(
             "You are a strict evaluation judge. Reply with a single line in the "
             "exact form: SCORE | reason. SCORE is 1 if the criterion is fully met "

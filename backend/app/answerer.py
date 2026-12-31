@@ -11,8 +11,6 @@ chapter + page for the UI's citation panel.
 Out-of-scope handling: if the documents don't contain the answer, we instruct
 Claude to say so plainly rather than inventing one. This is the "the book doesn't
 cover that" behavior the rubric rewards.
-
-Model: claude-opus-4-8 — most capable, and the model with native citation support.
 """
 
 from __future__ import annotations
@@ -85,10 +83,14 @@ def generate_answer(question: str, passages: list[RetrievedPassage]) -> Answer:
     content = documents + [{"type": "text", "text": f"Question: {question}"}]
     resp = client.messages.create(
         model=config.ANSWER_MODEL,
-        max_tokens=1024,
+        max_tokens=config.ANSWER_MAX_TOKENS,
         system=_SYSTEM,
         messages=[{"role": "user", "content": content}],
     )
+
+    # Claude's safety checks declined; the reply may have no text to show or speak.
+    if resp.stop_reason == "refusal":
+        return Answer(text="Sorry, I can't help with that question.")
 
     # Stitch the answer text and collect citations, mapping each cited document
     # index back to the passage's chapter/page.

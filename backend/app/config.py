@@ -38,8 +38,10 @@ DEEPGRAM_API_KEY = os.getenv("DEEPGRAM_API_KEY")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 # --- Models ---
-# Most capable Claude model; has native citations for verifiable grounding.
-ANSWER_MODEL = "claude-opus-4-8"
+# Writes the cited answer. Any thinking it does first counts towards
+# the token limit, so leave plenty of room above the answer itself.
+ANSWER_MODEL = "claude-opus-5-6"
+ANSWER_MAX_TOKENS = 4096
 # Cheaper/faster model for the per-chunk contextualization step (runs once per
 # chunk at index time, so cost adds up — use a small model + prompt caching).
 CONTEXT_MODEL = "claude-haiku-4-5"
