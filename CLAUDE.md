@@ -134,16 +134,22 @@ index both books beforehand; don't upload live.
 ## Status
 
 **Working:** upload → index → Ask by text or voice, with citations and
-out-of-scope detection. 52 unit tests pass.
+out-of-scope detection. 53 unit tests pass.
 
 **End-to-end check, 2026-12-30** (both sample books, real browser and
 services): 21 questions, all 96 citations on the pages they name, voice round
 trip 12–16 s. Run with the **local** embedder; repeat after the switch below.
 
 **Embeddings:** Gemini (ADR 0009) is the default for new books and was verified
-live on OpenStax, but the free tier's 1,000 texts a day ran out. Both books are
-on the local model for now; run `python scripts/reembed.py` after the limit
-resets (midnight Pacific), on two days or on the paid tier.
+live on OpenStax. *Pro Git* was converted on 2026-12-31 (9 questions checked,
+all 41 citations right). OpenStax is still on the local model: run
+`python scripts/reembed.py` after the free tier's daily limit resets (midnight
+Pacific).
+
+**To decide at the retriever:** the reranker reads child text without its
+context sentence. For "What does git status -s show?" that drops the right
+passage from 4th to 8th, so it misses the top 5; with the context it is 4th.
+Measure on more questions before changing it.
 
 **Known bugs:** none open. Phase 1 fixes are in the git history, each with a
 regression test where the behaviour can be tested.
