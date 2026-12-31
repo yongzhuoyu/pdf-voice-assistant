@@ -43,6 +43,10 @@ whose words name their own page, with line breaks inside sentences and a
 sentence repeated on every page, and checks that every chunk cites the page
 its text is actually on.
 
+**Contextualizer (1 test)** — with a stub in place of the Claude API: each
+chapter's first call finishes before the others start, so they can reuse the
+cached chapter, and every passage gets a sentence.
+
 **Answerer (5 tests)** — with a stub in place of the Claude API: a quote cites
 the page it is on, not its passage's whole range; a quote across a page break
 cites both pages; the passage titles Claude sees use 1-based PDF page
