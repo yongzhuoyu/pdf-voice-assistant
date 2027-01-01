@@ -52,7 +52,6 @@ class Result:
 
     open_question: OpenQuestion
     grade: Grade
-    confident_error: bool
     feedback: str
 
 
@@ -118,8 +117,7 @@ def submit_answer(question_id: str, answer: str, confident: bool) -> Result:
             open_question.final_verdict = grade.verdict
             _record(open_question, weak_spots.next_box(
                 open_question.box, grade.verdict, first_try=open_question.attempts == 1))
-        return Result(open_question, grade, confident_error,
-                      _feedback(open_question, grade, confident_error))
+        return Result(open_question, grade, _feedback(open_question, grade, confident_error))
 
 
 def override(question_id: str) -> None:

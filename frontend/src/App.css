@@ -19,16 +19,14 @@
   z-index: 5;
 }
 .appbar-left { display: flex; align-items: baseline; gap: 0.7rem; }
-/* Clickable wordmark — looks like text, resets to the ask state on click. */
+/* Clickable wordmark: looks like text, starts again on click. */
 .brand-home {
   background: none;
   border: none;
   padding: 0;
-  cursor: default;
   font-family: inherit;
 }
-.brand-home.resettable { cursor: pointer; }
-.brand-home.resettable:hover .brand { color: var(--accent); }
+.brand-home:hover .brand { color: var(--accent); }
 .brand-home .brand { transition: color 0.12s ease; }
 .brand {
   font-family: var(--display);
@@ -245,6 +243,16 @@
   padding: 0.8rem 1rem;
   text-transform: uppercase;
   letter-spacing: 0.02em;
+}
+
+.notice.ready {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 2.5rem;
+  border: 2px solid var(--ink);
+  padding: 0.8rem 1rem;
 }
 
 /* --- Empty library --- */
@@ -496,8 +504,10 @@
 .practise-actions .audio-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .feedback { margin-top: 2rem; border: 2px solid var(--ink); padding: 1.4rem 1.6rem; }
 .feedback-verdict { font-size: 1.5rem; text-transform: uppercase; margin-bottom: 0.8rem; }
-.feedback-text, .feedback-confident { font-size: 1.1rem; margin: 0.6rem 0 0; }
-.feedback-confident { background: var(--paper-2); padding: 0.8rem 1rem; }
+.feedback-text { font-size: 1.1rem; margin: 0.6rem 0 0; }
+/* Stays in sight below a chapter list longer than the window. */
+.practise-notices { position: sticky; bottom: 0; background: var(--paper); }
+.practise-notices .status-line { margin: 0; padding: 1.2rem 0; }
 .point { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.8rem; align-items: start; }
 .point-mark { font-family: var(--mono); font-size: 0.8rem; line-height: 1.9; color: var(--ink-2); }
 .point-contradicted .point-mark { color: var(--accent-2); font-weight: 500; }
@@ -510,7 +520,12 @@
 @media (max-width: 640px) {
   .appbar { padding: 0.9rem 1rem; flex-wrap: wrap; gap: 0.5rem; }
   .brand-sub, .doc-meta { display: none; }
+  .appbar-right { width: 100%; }
+  .doc-select { flex: 1; min-width: 0; }
+  .upload-btn { white-space: nowrap; }
   .ask { flex-wrap: wrap; }
+  .ask-input { min-width: 0; }
+  .ask > .ask-btn { flex: 1 0 100%; border-left: none; padding: 0.8rem; }
   .main { padding: 2rem 1rem 3rem; }
   .point { grid-template-columns: 1fr; gap: 0.1rem; }
 }

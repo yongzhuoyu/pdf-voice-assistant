@@ -90,7 +90,7 @@ def test_a_wrong_answer_gets_a_hint_then_the_passage_is_revealed(client, monkeyp
     first = answer(client, question["question_id"]).json()
     assert first == {
         "verdict": "incorrect", "attempt": 1, "final": False, "feedback": "Not quite.",
-        "hint": "Think about size.", "confident_error": False, "points": [], "passage": None}
+        "hint": "Think about size.", "points": [], "passage": None}
     assert weak_spots.load(DOC) == {}
 
     second = answer(client, question["question_id"]).json()
@@ -126,10 +126,10 @@ def test_being_sure_of_a_wrong_answer_is_flagged(client, monkeypatch):
     grades(monkeypatch, WRONG, RIGHT)
     question_id = ask(client)["question_id"]
     first = answer(client, question_id, confident=True).json()
-    assert first["confident_error"] and "sure" in first["feedback"]
+    assert "You were sure" in first["feedback"]
     assert "small" not in first["feedback"]  # the book's version stays hidden for the retry
 
-    assert not answer(client, question_id, confident=True).json()["confident_error"]
+    assert "sure" not in answer(client, question_id, confident=True).json()["feedback"]
     assert only_spot().confident_error  # still remembered from the first attempt
 
 

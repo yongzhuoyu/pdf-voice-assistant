@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import * as api from "./api";
-import { fakePlayback } from "./test/browserFakes";
+import { fakeMicrophone, fakePlayback } from "./test/browserFakes";
 import { completeAnswer, eventStream } from "./test/eventStream";
 
 vi.mock("./api");
@@ -43,7 +43,6 @@ let playback;
 
 beforeEach(() => {
   playback = fakePlayback();
-  api.checkHealth.mockResolvedValue(true);
   api.listDocuments.mockResolvedValue([GIT, PYTHON]);
   api.getPractiseChapters.mockResolvedValue([]);
 });
@@ -79,15 +78,9 @@ describe("moving on while an answer is arriving", () => {
     expect(bookInHeading()).toContain("Python Programming");
   });
 
-  it("drops the answer when the mode changes", async () => {
-    await askAndMoveOn(() => chooseMode("Practise"));
-    expect(bookInHeading()).toContain("Practise Pro Git");
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-
   it("drops the answer when the reader starts again", async () => {
     await askAndMoveOn(() =>
-      fireEvent.click(screen.getByRole("button", { name: /start a new question/ })));
+      fireEvent.click(screen.getByRole("button", { name: /start again/ })));
   });
 
   it("drops a practise question when the book changes", async () => {
@@ -103,6 +96,57 @@ describe("moving on while an answer is arriving", () => {
 
     expect(screen.queryByText("A late question?")).toBeNull();
     expect(api.getPractiseChapters).toHaveBeenLastCalledWith("python", expect.anything());
+  });
+});
+
+describe("switching modes", () => {
+  it("keeps the conversation, and an answer still on its way arrives in silence", async () => {
+    fakeMicrophone();
+    const answer = eventStream();
+    api.streamVoiceAnswer.mockReturnValue(answer.stream);
+    await openApp();
+    fireEvent.click(screen.getByRole("button", { name: "Ask by voice" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stop recording" }));
+    await waitFor(() => expect(api.streamVoiceAnswer).toHaveBeenCalled());
+    await act(async () => answer.send({ type: "text", text: "A snap" }));
+
+    chooseMode("Practise");
+    await act(async () => answer.send(
+      { type: "audio", clip: new Blob(["mp3"]) },
+      { type: "done", answer: "A snapshot.", out_of_scope: false, citations: [] }));
+    expect(bookInHeading()).toContain("Practise Pro Git");
+    expect(playback.played).toEqual([]);
+
+    chooseMode("Ask");
+    expect(screen.getByText("A snapshot.").closest("[hidden]")).toBeNull();
+    expect(screen.getByText("▶ Replay answer")).toBeTruthy();
+  });
+
+  it("keeps a practise question and the answer typed so far", async () => {
+    api.getPractiseQuestion.mockResolvedValue({ question_id: "q1", question: "What is HEAD?" });
+    await openApp();
+    chooseMode("Practise");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Any chapter/ }).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: /Any chapter/ }));
+    fireEvent.change(await screen.findByLabelText("Your answer"), { target: { value: "A poi" } });
+
+    chooseMode("Ask");
+    chooseMode("Practise");
+
+    expect(screen.getByRole("heading", { name: "What is HEAD?" })).toBeTruthy();
+    expect(screen.getByLabelText("Your answer").value).toBe("A poi");
+  });
+
+  it("releases the microphone", async () => {
+    const { stopTrack } = fakeMicrophone();
+    await openApp();
+    fireEvent.click(screen.getByRole("button", { name: "Ask by voice" }));
+    await screen.findByText(/Listening/);
+
+    chooseMode("Practise");
+
+    expect(stopTrack).toHaveBeenCalled();
   });
 });
 
@@ -160,6 +204,28 @@ describe("library", () => {
     expect(bookInHeading()).toContain("Pro Git");
   });
 
+  it("offers a book that is ready, without taking away the answer being read", async () => {
+    vi.useFakeTimers();
+    api.listDocuments.mockResolvedValue([{ ...PYTHON, status: "indexing" }, GIT]);
+    api.getDocumentStatus.mockResolvedValue({ ...PYTHON, status: "indexing" });
+    api.streamTextAnswer.mockReturnValue(completeAnswer());
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    ask("What is a commit?");
+    await act(() => vi.advanceTimersByTimeAsync(0));
+
+    api.listDocuments.mockResolvedValue([PYTHON, GIT]);
+    api.getDocumentStatus.mockResolvedValue(PYTHON);
+    await act(() => vi.advanceTimersByTimeAsync(1500));
+    expect(bookInHeading()).toContain("Pro Git");
+    expect(screen.getByText("An answer.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open it" }));
+    expect(bookInHeading()).toContain("Python Programming");
+    expect(screen.queryByText("An answer.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open it" })).toBeNull();
+  });
+
   it("shows why an upload failed", async () => {
     api.uploadDocument.mockResolvedValue({ id: "scan", status: "indexing" });
     api.getDocumentStatus.mockResolvedValue({ status: "failed", error: "no text found" });
@@ -192,13 +258,18 @@ describe("library", () => {
     expect(api.deleteDocument).toHaveBeenCalledWith("git");
   });
 
-  it("explains that the backend is down instead of inviting an upload", async () => {
-    api.checkHealth.mockResolvedValue(false);
-    api.listDocuments.mockResolvedValue([]);
+  it("says the backend is down, and connects by itself once it is up", async () => {
+    vi.useFakeTimers();
+    api.listDocuments.mockRejectedValue(new Error("unreachable"));
     render(<App />);
-
-    expect(await screen.findByText(/Start the backend on port 8000/)).toBeTruthy();
-    await waitFor(() => expect(api.listDocuments).toHaveBeenCalled());
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByText(/Start the backend on port 8000/)).toBeTruthy();
     expect(screen.queryByText("No book loaded yet")).toBeNull();
+
+    api.listDocuments.mockResolvedValue([GIT]);
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+
+    expect(screen.queryByText(/Start the backend on port 8000/)).toBeNull();
+    expect(bookInHeading()).toContain("Pro Git");
   });
 });

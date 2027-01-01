@@ -32,27 +32,27 @@ export function useConversation({ docId, player, onError }) {
     player.clear();
     onError("");
 
-    const finished = turns.filter((t) => t.status === "done");
-    const history = finished
+    const earlier = settled(turns);
+    const history = earlier
       .slice(-HISTORY_TURNS)
       .map((t) => ({ question: t.question, answer: t.answer }));
     let turn = {
       question, searchedFor: "", answer: "", outOfScope: false, citations: [],
       audioError: "", status: "waiting",
     };
-    setTurns([...finished, turn]);
+    setTurns([...earlier, turn]);
 
     try {
       for await (const event of openStream(history, signal)) {
         if (signal.aborted) return true;
         if (event.type === "audio") player.enqueue(event.clip);
         turn = applyEvent(turn, event);
-        setTurns([...finished, turn]);
+        setTurns([...earlier, turn]);
       }
     } catch (err) {
       if (signal.aborted) return true;
       player.clear();
-      setTurns(finished);
+      setTurns(earlier);
       onError(err.message || "Something went wrong.");
       return false;
     }
@@ -63,9 +63,7 @@ export function useConversation({ docId, player, onError }) {
   function stop() {
     request.cancel();
     player.stop();
-    setTurns((all) => all
-      .filter((t) => t.status !== "waiting")
-      .map((t) => (t.status === "answering" ? { ...t, status: "stopped" } : t)));
+    setTurns(settled);
   }
 
   function clear() {
@@ -75,6 +73,14 @@ export function useConversation({ docId, player, onError }) {
   }
 
   return { turns, askText, askVoice, stop, clear };
+}
+
+// The turns once nothing is arriving: an answer cut off part-way is kept, so the
+// next question can still refer to it.
+function settled(turns) {
+  return turns
+    .filter((t) => t.status !== "waiting")
+    .map((t) => (t.status === "answering" ? { ...t, status: "stopped" } : t));
 }
 
 function applyEvent(turn, event) {

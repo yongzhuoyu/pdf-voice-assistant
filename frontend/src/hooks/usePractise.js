@@ -11,9 +11,10 @@ import { useLatestRequest } from "./useLatestRequest";
  * question is null while a chapter is being chosen. verdict is the latest
  * grading; if it isn't final the learner has one more try. status says what
  * the app is busy with, or is "" when it is the learner's turn. nothingDue is
- * the server's message when there is nothing left to practise today.
+ * the server's message when there is nothing left to practise today. active is
+ * whether the learner can see the session.
  */
-export function usePractise({ docId, player, onError }) {
+export function usePractise({ docId, active, player, onError }) {
   const [chapters, setChapters] = useState([]);
   const [chapterIndex, setChapterIndex] = useState(null);  // null means any chapter
   const [question, setQuestion] = useState(null);
@@ -29,9 +30,9 @@ export function usePractise({ docId, player, onError }) {
   const speech = useLatestRequest();
 
   useEffect(() => {
-    if (docId) loadChapters();
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- reload only for a new book
-  }, [docId]);
+    if (docId && active && !question && !status) loadChapters();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only for a new book or visit
+  }, [docId, active]);
 
   async function loadChapters() {
     const loaded = await run("Loading chapters…", (signal) => getPractiseChapters(docId, signal));
@@ -92,6 +93,7 @@ export function usePractise({ docId, player, onError }) {
   function clear() {
     clearQuestion();
     setChapters([]);
+    onError("");
   }
 
   function clearQuestion() {

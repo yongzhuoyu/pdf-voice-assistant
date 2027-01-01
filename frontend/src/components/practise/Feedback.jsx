@@ -8,13 +8,9 @@ export default function Feedback({ verdict, overridden }) {
       <FocusedHeading className="feedback-verdict">
         {overridden ? "Marked as right" : HEADINGS[verdict.verdict]}
       </FocusedHeading>
-      {verdict.confident_error && !overridden && (
-        <p className="feedback-confident">
-          You were sure of this one, so it’s a good one to catch: people tend to
-          fix the mistakes they were sure of once they see why.
-        </p>
-      )}
-      <p className="feedback-text">{verdict.feedback}</p>
+      <p className="feedback-text">
+        {overridden ? "Your answer now counts as right." : verdict.feedback}
+      </p>
       {!verdict.final && (
         <>
           {verdict.hint && (

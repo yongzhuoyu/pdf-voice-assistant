@@ -1,6 +1,6 @@
 // Top bar: the wordmark (also "start again"), the book picker, and add/remove.
 export default function AppHeader({
-  doc, docs, uploading, canReset, fileInputRef, onSelect, onUpload, onRemove, onHome,
+  doc, docs, uploading, fileInputRef, onSelect, onUpload, onRemove, onHome,
 }) {
   function pickFile(e) {
     const file = e.target.files?.[0];
@@ -14,10 +14,10 @@ export default function AppHeader({
     <header className="appbar">
       <button
         type="button"
-        className={`appbar-left brand-home${canReset ? " resettable" : ""}`}
+        className="appbar-left brand-home"
         onClick={onHome}
-        title={canReset ? "Start a new question" : "Ask the Book"}
-        aria-label="Ask the Book — start a new question"
+        title="Start again"
+        aria-label="Ask the Book — start again"
       >
         <span className="brand">Ask the Book</span>
         <span className="brand-sub">a spoken reading companion</span>

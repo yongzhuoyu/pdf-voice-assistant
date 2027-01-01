@@ -12,11 +12,8 @@ const DONE = { type: "done", answer: "A snapshot.", out_of_scope: false, citatio
 const sentence = () => ({ type: "audio", clip: new Blob(["mp3"]) });
 
 let playback;
-let onError;
 
-function renderView() {
-  return render(<AskView doc={DOC} error="" onError={onError} onHasResultChange={() => {}} />);
-}
+const renderView = () => render(<AskView doc={DOC} active />);
 
 function ask(question) {
   fireEvent.change(screen.getByLabelText("Your question"), { target: { value: question } });
@@ -35,7 +32,6 @@ const signalOf = (stream) => stream.mock.lastCall[0].signal;
 
 beforeEach(() => {
   playback = fakePlayback();
-  onError = vi.fn();
 });
 
 afterEach(() => {
@@ -89,9 +85,25 @@ describe("a streamed answer", () => {
 
     await act(async () => answer.fail("The model is busy."));
 
-    expect(onError).toHaveBeenLastCalledWith("The model is busy.");
+    expect(screen.getByRole("alert").textContent).toBe("The model is busy.");
     expect(screen.queryByText("A snap")).toBeNull();
     expect(screen.getByLabelText("Your question").value).toBe("What is a commit?");
+  });
+});
+
+describe("the question box", () => {
+  it("keeps the focus, so the next question can be typed while this one is answered", async () => {
+    const answer = eventStream();
+    api.streamTextAnswer.mockReturnValue(answer.stream);
+    renderView();
+    fireEvent.click(screen.getByRole("button", { name: "What is a commit?" }));
+
+    const box = screen.getByLabelText("Your question");
+    expect(document.activeElement).toBe(box);
+    expect(box.disabled).toBe(false);
+    fireEvent.change(box, { target: { value: "And a branch?" } });
+    await feed(answer, DONE);
+    expect(box.value).toBe("And a branch?");
   });
 });
 
@@ -185,6 +197,21 @@ describe("follow-up questions", () => {
       ["q2", "q3", "q4"].map((q) => ({ question: q, answer: `Answer to ${q}` })));
     expect(screen.getByText("Earlier in this conversation (4)")).toBeTruthy();
     expect(screen.getByText("Answer to q1")).toBeTruthy();
+  });
+
+  it("can refer to an answer that was interrupted", async () => {
+    const answer = eventStream();
+    api.streamTextAnswer.mockReturnValue(answer.stream);
+    renderView();
+    ask("What is rebasing?");
+    await feed(answer, { type: "text", text: "It replays com" });
+
+    await askAndFinish("When should I not do it?");
+
+    expect(api.streamTextAnswer.mock.lastCall[0].history).toEqual(
+      [{ question: "What is rebasing?", answer: "It replays com" }]);
+    expect(screen.getByText("It replays com")).toBeTruthy();
+    expect(screen.getByText(/Stopped before the end/)).toBeTruthy();
   });
 
   it("start afresh after New topic", async () => {

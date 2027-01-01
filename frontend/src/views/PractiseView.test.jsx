@@ -23,19 +23,14 @@ const POINTS = [
 ];
 const verdictOf = (fields) => ({
   verdict: "correct", attempt: 1, final: true, feedback: "That's it.", hint: null,
-  confident_error: false, points: POINTS, passage: PASSAGE, ...fields,
+  points: POINTS, passage: PASSAGE, ...fields,
 });
 const FIRST_MISS = verdictOf({
   verdict: "incorrect", final: false, feedback: "Not a diff.", hint: "Think of a photo.",
   points: [], passage: null,
 });
 
-let onError;
-
-function renderView() {
-  return render(
-    <PractiseView doc={DOC} error="" onError={onError} onHasResultChange={() => {}} />);
-}
+const renderView = () => render(<PractiseView doc={DOC} active />);
 
 async function openQuestion() {
   const view = renderView();
@@ -58,7 +53,6 @@ async function record() {
 
 beforeEach(() => {
   fakePlayback();
-  onError = vi.fn();
   api.getPractiseChapters.mockResolvedValue(CHAPTERS);
   api.getPractiseQuestion.mockResolvedValue(QUESTION);
   api.speak.mockResolvedValue(new Blob(["mp3"]));
@@ -89,7 +83,7 @@ describe("choosing what to practise", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Any chapter/ }));
 
     expect(await screen.findByText(/up to date. The next review is due on 2 January/)).toBeTruthy();
-    expect(onError).not.toHaveBeenCalledWith(expect.stringMatching(/./));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
@@ -149,21 +143,15 @@ describe("answering", () => {
     expect(answerBox().value).toBe("A snapshot");
   });
 
-  it("has its own wording for a mistake the learner was sure of", async () => {
-    api.gradePractiseAnswer.mockResolvedValue({ ...FIRST_MISS, confident_error: true });
-    await openQuestion();
-    submit("A diff");
-
-    expect(await screen.findByText(/You were sure of this one/)).toBeTruthy();
-  });
-
   it("lets the learner overrule the final verdict", async () => {
-    api.gradePractiseAnswer.mockResolvedValue(verdictOf({ verdict: "partial" }));
+    api.gradePractiseAnswer.mockResolvedValue(
+      verdictOf({ verdict: "incorrect", feedback: "Not quite." }));
     await openQuestion();
     submit("A snapshot");
     fireEvent.click(await screen.findByRole("button", { name: "I think I was right" }));
 
     expect(await screen.findByText("Marked as right")).toBeTruthy();
+    expect(screen.queryByText("Not quite.")).toBeNull();
     expect(api.overridePractiseVerdict).toHaveBeenCalledWith("q1", expect.anything());
   });
 
@@ -174,7 +162,7 @@ describe("answering", () => {
     submit("A snapshot");
 
     expect(await screen.findByRole("button", { name: "Next question" })).toBeTruthy();
-    expect(onError).toHaveBeenLastCalledWith("That question has expired.");
+    expect(screen.getByRole("alert").textContent).toBe("That question has expired.");
     expect(screen.queryByLabelText("Your answer")).toBeNull();
   });
 });

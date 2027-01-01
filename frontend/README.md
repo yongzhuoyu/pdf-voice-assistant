@@ -24,9 +24,10 @@ The backend must be running for the app to work; see the
 
 ## Structure
 
-`App` is a thin shell: it owns the library, the active book and the page's one
-error message, and shows one view at a time. A view owns everything about its
-mode. State and requests live in hooks; components only draw what they are given.
+`App` is a thin shell: it owns the library and the active book, and shows one view
+at a time. The other view stays on the page, hidden, so switching modes never
+loses a conversation or a question. A view owns everything about its mode. State
+and requests live in hooks; components only draw what they are given.
 
 | Path | Responsibility |
 |---|---|
@@ -45,9 +46,14 @@ mode. State and requests live in hooks; components only draw what they are given
 | `src/test/` | Stand-ins for browser audio and answer streams, used by the tests. |
 | `src/App.css` | The "Bold Editorial" theme. |
 
-Moving on (a new question, another book or mode, or starting to record) aborts
-the request in progress, so a late answer is neither shown nor spoken. Stop only
-silences the voice; the text and sources still arrive.
+Moving on (a new question, another book, or starting to record) aborts the
+request in progress. What had arrived of the answer stays in the conversation,
+unless the book changed, so a follow-up can still refer to it. Stop and switching
+modes only silence the voice; the text and sources still arrive.
+
+A book that finishes indexing does not replace the one being used: the page says
+it is ready and offers to open it. If the backend is not running yet, the page
+keeps trying every two seconds.
 
 The tests replace `api.js` and the browser's audio with stand-ins, so they don't
 cover a real microphone, real playback or the real backend.

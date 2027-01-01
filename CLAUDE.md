@@ -141,8 +141,10 @@ index both books beforehand; don't upload live.
 
 **Working (2027-01-01):** upload → index → Ask (streamed text and speech,
 follow-ups, citations, out-of-scope) and Practise (question, hint, retry,
-verdict, override, spaced reviews). 141 backend and 43 frontend tests pass. Full
-run in Chrome with the real services passed, with a recorded voice as microphone.
+verdict, override, spaced reviews). 142 backend and 47 frontend tests pass. Full
+run in Chromium with the real services passed, with a recorded voice as microphone,
+including interruptions, uploads during use and a server restart; typed questions
+and Practise audio also in WebKit.
 
 **Embeddings:** both sample books are on Gemini (ADR 0009) since 2027-01-01.
 

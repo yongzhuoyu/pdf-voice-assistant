@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle } from "react";
+import { useEffect, useImperativeHandle, useState } from "react";
 import AudioControls from "../components/AudioControls";
 import ErrorNotice from "../components/ErrorNotice";
 import StatusLine from "../components/StatusLine";
@@ -12,10 +12,11 @@ import { usePractise } from "../hooks/usePractise";
 import { useRecorder } from "../hooks/useRecorder";
 
 /** Practise mode: the app asks, and checks the answer. App describes the props. */
-export default function PractiseView({ ref, doc, error, onError, onHasResultChange }) {
+export default function PractiseView({ ref, doc, active }) {
+  const [error, setError] = useState("");
   const recorder = useRecorder();
   const player = useAudioPlayer();
-  const practise = usePractise({ docId: doc?.id, player, onError });
+  const practise = usePractise({ docId: doc?.id, active, player, onError: setError });
   const { question, verdict, status } = practise;
   const busy = Boolean(status);
   // Until the verdict is final, nothing from the passage may be shown (ADR 0007).
@@ -29,11 +30,13 @@ export default function PractiseView({ ref, doc, error, onError, onHasResultChan
     reset: chooseChapter,
   }));
 
-  const hasResult = Boolean(question);
+  // Hidden, the view goes quiet, but the question and the answer so far are kept.
   useEffect(() => {
-    onHasResultChange(hasResult);
-    return () => onHasResultChange(false);
-  }, [hasResult, onHasResultChange]);
+    if (active) return;
+    recorder.cancel();
+    player.stop();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only when hidden
+  }, [active]);
 
   function chooseChapter() {
     recorder.cancel();
@@ -42,7 +45,7 @@ export default function PractiseView({ ref, doc, error, onError, onHasResultChan
 
   async function toggleRecording() {
     if (!recorder.recording) {
-      onError("");
+      setError("");
       practise.silence();  // or the microphone would pick up the question
       await recorder.start();
       return;
@@ -103,10 +106,12 @@ export default function PractiseView({ ref, doc, error, onError, onHasResultChan
         </>
       )}
 
-      <ErrorNotice message={error || recorder.error} />
-      <StatusLine live={recorder.recording}>
-        {recorder.recording ? "● Listening — click the microphone to finish." : status}
-      </StatusLine>
+      <div className="practise-notices">
+        <ErrorNotice message={error || recorder.error} />
+        <StatusLine live={recorder.recording}>
+          {recorder.recording ? "● Listening — click the microphone to finish." : status}
+        </StatusLine>
+      </div>
       {practise.speechError && (
         <p className="status-line">This couldn’t be read aloud: {practise.speechError}</p>
       )}

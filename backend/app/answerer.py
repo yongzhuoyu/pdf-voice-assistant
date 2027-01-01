@@ -28,7 +28,8 @@ _SYSTEM = (
     "the citation system attribute it. If out of scope, say plainly that the book "
     "does not cover it — never use outside knowledge or guess. Keep answers "
     "concise and direct; this answer will be read aloud, so avoid markdown, "
-    "lists, and parenthetical citations in the prose."
+    "lists, and parenthetical citations in the prose. It is also shown on screen, "
+    "so write commands and code exactly as the book does, never spelled out in words."
 )
 
 

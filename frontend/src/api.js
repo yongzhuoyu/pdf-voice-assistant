@@ -8,27 +8,10 @@ const CUT_SHORT = "The connection was lost before the answer finished. Please as
 
 // --- Library ---
 
-/** Is the backend reachable? Returns boolean, never throws. */
-export async function checkHealth() {
-  try {
-    const res = await fetch(`${BASE}/health`);
-    if (!res.ok) return false;
-    const data = await res.json();
-    return data.status === "ok";
-  } catch {
-    return false;
-  }
-}
-
-/** All books: { id, title, status, n_chapters, n_pages, questions }. [] on failure. */
+/** All books: { id, title, status, n_chapters, n_pages, questions }. */
 export async function listDocuments() {
-  try {
-    const res = await fetch(`${BASE}/documents`);
-    if (!res.ok) return [];
-    return await res.json();
-  } catch {
-    return [];
-  }
+  const res = await send(`${BASE}/documents`);
+  return res.json();
 }
 
 /** Have the server load a book's index now, so the first question is quick. Never throws. */
@@ -118,7 +101,7 @@ export async function getPractiseQuestion(docId, chapterIndex, signal) {
 }
 
 /**
- * Grade an answer: { verdict, attempt, final, feedback, hint, confident_error,
+ * Grade an answer: { verdict, attempt, final, feedback, hint,
  * points: [{ text, status, quote, page }], passage }. points and passage stay
  * empty until the verdict is final. Throws with status 404 if the server has
  * forgotten the question, which happens when it restarts.

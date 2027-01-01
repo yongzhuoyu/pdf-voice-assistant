@@ -30,6 +30,13 @@ _TIMEOUT = httpx.Timeout(30.0)
 _SENTENCE_END = re.compile(r"""(?<=\S)[.!?]["')\]”’]*\s+(?=[^\sa-z])|\s*\n\s*(?=\S)""")
 _ABBREVIATION = re.compile(r"\b(e\.g|i\.e|cf|vs|figs?|pp?|dr|mrs?|ms|prof)\.$", re.IGNORECASE)
 
+# Deepgram skips these, so "git reset --soft HEAD~" would lose its meaning.
+_SPOKEN_SYMBOLS = [
+    (re.compile(r"(?<!\S)--(?=\w)"), "dash dash "),
+    (re.compile(r"(?<!\S)-(?=[a-zA-Z])"), "dash "),
+    (re.compile(r"(?<=\w)~"), " tilde "),
+]
+
 # Shorter sentences ("Yes.") sound clipped on their own, so they join the next.
 _MIN_SENTENCE_CHARS = 20
 
@@ -85,6 +92,8 @@ class Synthesizer(Protocol):
 def synthesize(text: str) -> bytes:
     """Text to speech, as MP3. Raises VoiceError."""
     key = config.require_deepgram_key()
+    for symbol, words in _SPOKEN_SYMBOLS:
+        text = symbol.sub(words, text)
     params = {"model": config.TTS_MODEL, "encoding": "mp3"}
     headers = {"Authorization": f"Token {key}", "Content-Type": "application/json"}
     # MP3 is a stream of independent frames, so the pieces can simply be joined.

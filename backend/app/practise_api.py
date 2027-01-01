@@ -55,7 +55,6 @@ class AnswerOut(BaseModel):
     final: bool
     feedback: str
     hint: str | None
-    confident_error: bool
     points: list[PointOut]  # empty until final
     passage: str | None  # hidden until final
 
@@ -104,7 +103,6 @@ def answer(req: AnswerRequest) -> AnswerOut:
     return AnswerOut(
         verdict=result.grade.verdict, attempt=asked.attempts, final=final,
         feedback=result.feedback, hint=None if final else result.grade.hint,
-        confident_error=result.confident_error,
         points=points if final else [], passage=asked.child.text if final else None,
     )
 

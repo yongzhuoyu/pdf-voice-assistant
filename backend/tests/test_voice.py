@@ -26,6 +26,18 @@ def test_long_answers_are_spoken_in_pieces_within_deepgrams_limit(monkeypatch):
     assert audio == b"".join(b"<%d>" % (i + 1) for i in range(len(sent)))
 
 
+def test_symbols_in_commands_are_said_aloud(monkeypatch):
+    sent = []
+    monkeypatch.setattr(voice, "_post", lambda url, *, json, **_: (
+        sent.append(json["text"]) or SimpleNamespace(content=b"")))
+    monkeypatch.setattr(voice.config, "require_deepgram_key", lambda: "test-key")
+
+    voice.synthesize("Run git reset --soft HEAD~. Or revert -m 1, a well-known way - not -5.")
+
+    assert sent == ["Run git reset dash dash soft HEAD tilde . "
+                    "Or revert dash m 1, a well-known way - not -5."]
+
+
 @pytest.mark.parametrize("text, sentences", [
     ("It moves the branch. Then it stops.", ["It moves the branch.", "Then it stops."]),
     ("Use a collection, e.g. Python lists. They can grow.",

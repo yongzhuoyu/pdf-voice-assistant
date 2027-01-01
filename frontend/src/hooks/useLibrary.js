@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import {
-  checkHealth, deleteDocument, getDocumentStatus, listDocuments, prepareDocument, uploadDocument,
+  deleteDocument, getDocumentStatus, listDocuments, prepareDocument, uploadDocument,
 } from "../api";
+
+const RETRY_MS = 2000;
 
 /**
  * The reader's books: which exist, which is active, and any being indexed.
+ *
+ * A book that finishes indexing becomes active only if no other is; otherwise it
+ * is offered as readyBook, so nobody loses the answer they are reading.
  *
  * onLeaveBook() runs just before the active book changes or is removed.
  * onError(message) reports a failure; "" clears the previous one.
@@ -15,13 +20,23 @@ export function useLibrary({ onLeaveBook, onError }) {
   const [docs, setDocs] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [uploading, setUploading] = useState(null); // { id, title, progress, stage } while indexing
+  const [readyId, setReadyId] = useState(null);      // the book that last finished indexing
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      const [up, list] = await Promise.all([checkHealth(), listDocuments()]);
+    let retry;
+    async function connect() {
+      let list;
+      try {
+        list = await listDocuments();
+      } catch {
+        if (cancelled) return;
+        setBackendUp(false);
+        retry = setTimeout(connect, RETRY_MS);  // the server takes a while to start
+        return;
+      }
       if (cancelled) return;
-      setBackendUp(up);
+      setBackendUp(true);
       setDocs(list);
       setLoaded(true);
       const newest = list.find((d) => d.status === "ready");
@@ -29,15 +44,18 @@ export function useLibrary({ onLeaveBook, onError }) {
       // Pick up a book that was still being prepared when the page was reloaded.
       const indexing = list.find((d) => d.status === "indexing");
       if (indexing) pollIndexing(indexing.id);
-    })();
+    }
+    connect();
     return () => {
       cancelled = true;
+      clearTimeout(retry);
     };
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs once, on load
   }, []);
 
   function activate(id) {
     setActiveId(id);
+    setReadyId(null);
     prepareDocument(id);
   }
 
@@ -69,9 +87,11 @@ export function useLibrary({ onLeaveBook, onError }) {
     try {
       const rec = await getDocumentStatus(id);
       if (rec.status === "ready") {
-        setUploading(null);
         setDocs(await listDocuments());
-        select(id);
+        setUploading(null);
+        setReadyId(id);
+        setActiveId((current) => current ?? id);
+        prepareDocument(id);
       } else if (rec.status === "failed") {
         setUploading(null);
         onError(`Couldn’t prepare that book: ${rec.error || "please try another PDF"}`);
@@ -102,9 +122,10 @@ export function useLibrary({ onLeaveBook, onError }) {
   }
 
   const doc = docs.find((d) => d.id === activeId) ?? null;
+  const readyBook = readyId === activeId ? null : docs.find((d) => d.id === readyId) ?? null;
   // Failed uploads stay in the list, so its length alone doesn't show this.
   const isEmpty =
     backendUp && loaded && !docs.some((d) => d.status === "ready") && !uploading;
 
-  return { backendUp, docs, doc, uploading, isEmpty, select, upload, remove };
+  return { backendUp, docs, doc, uploading, readyBook, isEmpty, select, upload, remove };
 }

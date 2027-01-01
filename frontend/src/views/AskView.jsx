@@ -11,12 +11,13 @@ import { useConversation } from "../hooks/useConversation";
 import { useRecorder } from "../hooks/useRecorder";
 
 /** Ask mode: typed or spoken questions, answered with sources. App describes the props. */
-export default function AskView({ ref, doc, error, onError, onHasResultChange }) {
+export default function AskView({ ref, doc, active }) {
+  const [error, setError] = useState("");
   const [question, setQuestion] = useState("");
   const inputRef = useRef(null);
   const recorder = useRecorder();
   const player = useAudioPlayer();
-  const conversation = useConversation({ docId: doc?.id, player, onError });
+  const conversation = useConversation({ docId: doc?.id, player, onError: setError });
 
   const { turns } = conversation;
   const current = turns.at(-1);
@@ -30,20 +31,22 @@ export default function AskView({ ref, doc, error, onError, onHasResultChange })
     },
   }));
 
-  const hasResult = turns.length > 0;
+  // Hidden, the view goes quiet, but an answer on its way still arrives.
   useEffect(() => {
-    onHasResultChange(hasResult);
-    return () => onHasResultChange(false);
-  }, [hasResult, onHasResultChange]);
+    if (active) return;
+    recorder.cancel();
+    player.stop();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only when hidden
+  }, [active]);
 
   function clear() {
     recorder.cancel();
     conversation.clear();
+    setError("");
   }
 
   function startNewTopic() {
     clear();
-    onError("");
     inputRef.current.focus();
   }
 
@@ -51,6 +54,7 @@ export default function AskView({ ref, doc, error, onError, onHasResultChange })
     const query = text.trim();
     if (!query) return;
     setQuestion("");
+    inputRef.current.focus();  // ready for the next question
     const succeeded = await conversation.askText(query);
     // Give the question back to try again, unless the next one is being typed.
     if (!succeeded) setQuestion((typed) => typed || query);
@@ -58,7 +62,7 @@ export default function AskView({ ref, doc, error, onError, onHasResultChange })
 
   async function toggleRecording() {
     if (!recorder.recording) {
-      onError("");
+      setError("");
       conversation.stop();  // or the microphone would pick up the previous answer
       await recorder.start();
       return;
@@ -94,7 +98,7 @@ export default function AskView({ ref, doc, error, onError, onHasResultChange })
               aria-label="Your question"
               placeholder="Type your question, or use the microphone…"
               onChange={(e) => setQuestion(e.target.value)}
-              disabled={waiting || recorder.recording}
+              disabled={recorder.recording}
               autoFocus
             />
             <MicButton

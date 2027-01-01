@@ -14,8 +14,8 @@ the answers are good or that the grading is fair. So there are three layers:
 ## 1. Automated tests
 
 ```bash
-cd backend && source .venv/bin/activate && python -m pytest -q   # 141 tests, about 10 s
-cd frontend && npm test && npm run lint && npm run build         # 43 tests
+cd backend && source .venv/bin/activate && python -m pytest -q   # 142 tests, about 10 s
+cd frontend && npm test && npm run lint && npm run build         # 47 tests
 ```
 
 They need no network and no API keys. Claude, Gemini and Deepgram are replaced
@@ -79,7 +79,8 @@ Claude Opus answers through the app's own search. A different model, Claude
 Sonnet, marks each answer against a written reference, so the writer does not
 mark its own work.
 
-**Partly run: 42 of 60 questions**, before the search change in ADR-0014.
+**Partly run: 42 of 60 questions**, before the search change in ADR-0014 and
+before Claude was told to write commands exactly as the book does.
 
 | | Result |
 |---|---|
@@ -132,9 +133,15 @@ Start both servers and go through this after any change to the API or frontend:
 | Ask something the book doesn't cover | It says so, with no sources |
 | Practise: give a wrong answer, twice | A hint; then the verdict, key points, passage and page |
 | "I think I was right" | The answer counts as correct |
-| Switch book or mode while an answer arrives | Nothing from the old one appears or plays |
+| Switch book while an answer arrives | Nothing from the old one appears or plays |
+| Switch mode while an answer arrives | The voice stops; the answer is there when you switch back |
+| Ask again before an answer has finished | The unfinished answer stays under "Earlier", and a follow-up can refer to it |
+| Add a book and keep asking | Your answer stays; a notice offers the new book when it is ready |
+| Open the page before the backend is running | It says so, then connects by itself |
 
-Last run on 2027-01-01 in Chrome with the real services. The microphone was fed
-a recorded question. Before a demo, check on the presenting laptop: a real
-microphone, and a correct Practise answer. **Not tested:** Safari, Firefox, and
-uploading a new book since these changes.
+Last run on 2027-01-01 in Chromium with the real services, including a 10-page
+upload and killing the backend in the middle of an answer. The microphone was fed
+a recorded voice. In WebKit, the engine Safari uses, only typed questions and
+spoken Practise questions were run. Before a demo, check a real microphone on the
+presenting laptop. **Not tested:** Safari itself, Firefox, and uploading a full
+book since these changes.
