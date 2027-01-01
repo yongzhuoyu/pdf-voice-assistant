@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 // Encapsulates browser microphone recording via MediaRecorder. Keeps all the
 // getUserMedia / chunk-collection plumbing out of the component, exposing a
@@ -94,6 +94,9 @@ export function useRecorder() {
     audioCtxRef.current?.close().catch(() => {});
     audioCtxRef.current = null;
   }
+
+  // Release the microphone if the view closes while recording.
+  useEffect(() => cleanup, []);
 
   return { recording, level, error, start, stop };
 }
