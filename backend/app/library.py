@@ -1,21 +1,9 @@
-"""
-Document library — multi-book support.
+"""The library of uploaded books: their records, files and background indexing.
 
-The original design indexed a single hard-coded book. This module lets the app
-hold many books: each uploaded PDF becomes a "document" with its own id, its own
-contextualized-chunk store, and its own Chroma collection. A small JSON registry
-tracks every document and its indexing status.
-
-Layout on disk:
-  data/docs/registry.json          — list of all documents + status
-  data/docs/<id>/source.pdf        — the uploaded PDF
-  data/docs/<id>/chunks.json       — contextualized chunks for that document
-  (Chroma collection "doc_<id>" holds that document's vectors)
-
-Indexing makes one contextualization call per chunk (parallelized, so a short
-book finishes in seconds and a large one can take longer), so build_document()
-reports progress through a callback and is meant to run in a background thread,
-not inline with the upload request.
+data/docs/registry.json     every book and its indexing status
+data/docs/<id>/source.pdf   the uploaded PDF
+data/docs/<id>/chunks.json  its chunks and their context sentences
+Chroma collection doc_<id>  its vectors
 """
 
 from __future__ import annotations
@@ -33,12 +21,12 @@ from pathlib import Path
 from typing import Callable
 
 from app import config
-from app.parser import parse_pdf
 from app.chunker import ChunkedBook, chunk_book
 from app.contextualizer import contextualize
 from app.embedder import get_embedder
 from app.indexer import build_index, chroma_client, load_index
-from app.store import save_chunks, load_chunks, document_info
+from app.parser import ParsedBook, parse_pdf
+from app.store import document_info, load_chunks, save_chunks
 from app.suggestions import generate_starter_questions
 
 _log = logging.getLogger(__name__)
@@ -46,7 +34,6 @@ _log = logging.getLogger(__name__)
 DOCS_DIR = config.DATA_DIR / "docs"
 REGISTRY_PATH = DOCS_DIR / "registry.json"
 
-# Indexing status values.
 STATUS_INDEXING = "indexing"
 STATUS_READY = "ready"
 STATUS_FAILED = "failed"
@@ -59,10 +46,10 @@ class DocumentRecord:
     status: str
     n_chapters: int = 0
     n_pages: int = 0
-    progress: float = 0.0          # 0..1 during indexing
-    stage: str = ""                # human-readable current step
+    progress: float = 0.0          # 0 to 1
+    stage: str = ""                # current step, shown to the user
     error: str = ""
-    questions: list = field(default_factory=list)  # per-book starter questions
+    questions: list = field(default_factory=list)  # starter questions
     content_hash: str = ""         # sha256 of the PDF, for duplicate detection
     created_at: float = field(default_factory=time.time)
 
@@ -76,10 +63,8 @@ def _doc_dir(doc_id: str) -> Path:
     return DOCS_DIR / doc_id
 
 
-# Guards every read-modify-write of the JSON registry. Background indexing
-# threads update progress while the request thread creates/lists documents, so
-# without this a progress write could clobber a just-created record (last writer
-# wins on the whole file). Hold this around load->mutate->save.
+# Hold this while loading, changing and saving the registry. Each save rewrites
+# the whole file, so an indexing thread could otherwise erase a new upload.
 _registry_lock = threading.RLock()
 
 
@@ -93,14 +78,11 @@ def _load_registry() -> dict[str, DocumentRecord]:
 def _save_registry(reg: dict[str, DocumentRecord]) -> None:
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
     serializable = {k: vars(v) for k, v in reg.items()}
-    # Write atomically (temp file + rename) so a crash mid-write can't corrupt
-    # the registry into invalid JSON.
+    # Write a temporary file, then swap it in: a crash can't leave half a file.
     tmp = REGISTRY_PATH.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(serializable, indent=2), encoding="utf-8")
     tmp.replace(REGISTRY_PATH)
 
-
-# --- public API ---
 
 def list_documents() -> list[DocumentRecord]:
     """All documents, newest first."""
@@ -113,6 +95,7 @@ def get_document(doc_id: str) -> DocumentRecord | None:
 
 
 def update_record(doc_id: str, **changes) -> None:
+    """Change fields of a document's record; does nothing if it was deleted."""
     with _registry_lock:
         reg = _load_registry()
         rec = reg.get(doc_id)
@@ -133,20 +116,16 @@ def find_by_content_hash(content_hash: str) -> DocumentRecord | None:
 
 
 def delete_document(doc_id: str) -> bool:
-    """
-    Remove a document: its registry entry, stored files, and Chroma collection.
-    Returns True if it existed.
-    """
+    """Remove a document's record, files and vectors; False if it did not exist."""
     with _registry_lock:
         reg = _load_registry()
         if doc_id not in reg:
             return False
         del reg[doc_id]
         _save_registry(reg)
-    # Drop the Chroma collection for this document.
     try:
         chroma_client().delete_collection(f"doc_{doc_id}")
-    except Exception:
+    except Exception:  # a book that failed early has no collection
         pass
     ddir = _doc_dir(doc_id)
     if ddir.exists():
@@ -155,9 +134,7 @@ def delete_document(doc_id: str) -> bool:
 
 
 def create_document(pdf_bytes: bytes, filename: str, title: str | None = None) -> str:
-    """
-    Register a new document and save its PDF. Returns the document id.
-    Indexing is started separately (build_document), typically in a thread.
+    """Save a PDF and register it; returns its id. build_document() indexes it.
 
     A PDF whose indexing failed before keeps its id, so the retry can reuse the
     work already saved.
@@ -173,8 +150,7 @@ def create_document(pdf_bytes: bytes, filename: str, title: str | None = None) -
     ddir.mkdir(parents=True, exist_ok=True)
     (ddir / "source.pdf").write_bytes(pdf_bytes)
 
-    # A readable title from the original filename, used until parsing finds a
-    # better one (PDF metadata). "the_red_room.pdf" -> "The Red Room".
+    # Used unless the PDF names its own title: "the_red_room.pdf" -> "The Red Room".
     nice_name = Path(filename).stem.replace("_", " ").replace("-", " ").strip().title()
 
     with _registry_lock:
@@ -195,17 +171,16 @@ _indexing_slot = threading.Lock()
 
 
 def build_document(doc_id: str, on_progress: Callable[[str, float], None] | None = None) -> None:
-    """Index a document, waiting for any other book to finish first."""
+    """Index a document, waiting for any other book to finish first.
+
+    Slow, so run it in a background thread. Errors are not raised: the record is
+    marked failed, with the message.
+    """
     with _indexing_slot:
         _build_document(doc_id, on_progress)
 
 
 def _build_document(doc_id: str, on_progress: Callable[[str, float], None] | None) -> None:
-    """
-    Run the full indexing pipeline for a document: parse -> chunk -> contextualize
-    -> index -> persist. Updates the registry with progress and final status.
-    Designed to run in a background thread.
-    """
     ddir = _doc_dir(doc_id)
     pdf_path = ddir / "source.pdf"
 
@@ -214,14 +189,11 @@ def _build_document(doc_id: str, on_progress: Callable[[str, float], None] | Non
         if on_progress:
             on_progress(stage, frac)
 
-    # The PDF was saved as source.pdf, so its filename can't supply a title.
-    # Pass the title captured at upload time (from the original filename) as the
-    # fallback; parse_pdf still prefers the PDF's embedded metadata title if any.
+    # The file is now called source.pdf, so its name can't supply a title.
     rec = get_document(doc_id)
     fallback_title = rec.title if rec else None
 
-    # Stage labels are shown to the user in the progress UI — keep them plain,
-    # no internal jargon (chunks, index, etc.).
+    # Readers see the stage names, so keep them free of jargon.
     try:
         progress("Reading the book", 0.05)
         # A missing or wrong key should fail now, not after the paid Claude calls.
@@ -232,10 +204,10 @@ def _build_document(doc_id: str, on_progress: Callable[[str, float], None] | Non
         chunked = chunk_book(book)
 
         chunks_path = ddir / "chunks.json"
-        if not _reuse_saved_contexts(chunked, chunks_path):
+        _restore_saved_contexts(chunked, chunks_path)
+        if not all(child.context for child in chunked.children):
             progress("Studying the text", 0.25)
-            _contextualize_with_progress(book, chunked, doc_id, progress)
-            save_chunks(chunked, chunks_path)
+            _contextualize_and_save(book, chunked, chunks_path, progress)
 
         def on_embedded(done: int, total: int):
             progress(f"Preparing search ({done}/{total} passages)", 0.9 + 0.08 * done / total)
@@ -243,7 +215,6 @@ def _build_document(doc_id: str, on_progress: Callable[[str, float], None] | Non
         progress("Preparing search", 0.9)
         build_index(chunked, document_id=doc_id, on_progress=on_embedded)
 
-        # Tailored starter questions for this book (best-effort; never fatal).
         questions = generate_starter_questions(book.title, chunked)
 
         info = document_info_for(doc_id, chunked, book.title, book.n_pages)
@@ -257,17 +228,15 @@ def _build_document(doc_id: str, on_progress: Callable[[str, float], None] | Non
             n_pages=info["n_pages"],
             questions=questions,
         )
-    except Exception as e:  # noqa: BLE001 — surface any indexing failure to the user
+    except Exception as e:  # noqa: BLE001 — show any failure to the user
         _log.exception("Indexing %s failed", doc_id)
         update_record(doc_id, status=STATUS_FAILED, stage="failed", error=str(e))
 
 
 def recover_orphaned_jobs() -> None:
-    """
-    On startup, mark any document still 'indexing' as failed. Indexing runs in a
-    background thread; if the server restarted mid-index, that thread is gone and
-    the job will never complete or report failure on its own. Without this the UI
-    would poll a stuck 'indexing' document forever.
+    """Mark books still 'indexing' as failed; call this once, at startup.
+
+    Their threads died with the old server, so they would never finish.
     """
     with _registry_lock:
         reg = _load_registry()
@@ -283,48 +252,47 @@ def recover_orphaned_jobs() -> None:
 
 
 def load_document(doc_id: str):
-    """Load a ready document's chunks + index for querying."""
+    """A ready document's chunks and search index."""
     chunked = load_chunks(_doc_dir(doc_id) / "chunks.json")
     index = load_index(chunked, document_id=doc_id)
     return chunked, index
 
 
 def document_info_for(doc_id: str, chunked, title: str, n_pages: int) -> dict:
-    """Document metadata for the /document response (per-document)."""
+    """A document's title, chapters and page count."""
     info = document_info(chunked)
     info["title"] = title
     info["n_pages"] = n_pages
     return info
 
 
-# --- internals ---
+def _restore_saved_contexts(chunked: ChunkedBook, path: Path) -> None:
+    """Copy in the context sentences an earlier attempt paid for, if any.
 
-def _reuse_saved_contexts(chunked: ChunkedBook, path: Path) -> bool:
-    """Copy context sentences saved by an earlier attempt, which cost Claude calls.
-
-    Returns False if there are none, or if the book is now cut differently.
+    They are ignored if the book is now cut into different passages.
     """
     if not path.exists():
-        return False
+        return
     saved = load_chunks(path).children
     if [c.text for c in saved] != [c.text for c in chunked.children]:
-        return False
+        return
     for child, old in zip(chunked.children, saved):
         child.context = old.context
-    return True
 
 
-def _contextualize_with_progress(book, chunked, doc_id, progress) -> None:
-    """
-    Run the contextualizer, mapping per-chunk completion onto the 0.25..0.9
-    progress band so the upload UI shows real, steady movement during the slow
-    step (one API call per chunk). Throttle registry writes to every few chunks.
-    """
-    lo, hi = 0.25, 0.9
+def _contextualize_and_save(
+    book: ParsedBook, chunked: ChunkedBook, path: Path, progress: Callable[[str, float], None]
+) -> None:
+    """Write the missing context sentences, saving those finished if a call fails."""
+    def on_chunk(done: int, total: int) -> None:
+        if done % 5 == 0 or done == total:  # each update rewrites the registry
+            progress(f"Studying the text ({done}/{total} passages)", 0.25 + 0.65 * done / total)
 
-    def on_chunk(done: int, total: int):
-        if done % 5 == 0 or done == total:
-            frac = lo + (hi - lo) * (done / max(total, 1))
-            progress(f"Studying the text ({done}/{total} passages)", frac)
+    def save() -> None:
+        save_chunks(chunked, path)
 
-    contextualize(book, chunked, progress=False, on_chunk=on_chunk)
+    try:
+        # Saving after each chapter limits what a server restart can lose.
+        contextualize(book, chunked, progress=False, on_chunk=on_chunk, on_chapter=save)
+    finally:
+        save()  # a chapter that failed part-way has finished sentences too

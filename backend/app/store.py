@@ -1,12 +1,4 @@
-"""
-Persistence for the contextualized chunks.
-
-Contextualizing a book costs real API calls, so we run it once at upload time and
-cache the result to disk as JSON (one file per document, under data/docs/<id>/).
-The indexer and retriever load from here instead of re-contextualizing on every
-run. Plain JSON (not a DB) keeps it inspectable — you can open the file and read
-exactly what got indexed.
-"""
+"""Saves a book's chunks as JSON, so the paid context sentences are written once."""
 
 from __future__ import annotations
 
@@ -15,20 +7,25 @@ import string
 from dataclasses import asdict
 from pathlib import Path
 
-from app.chunker import ChunkedBook, ParentChunk, ChildChunk
+from app.chunker import ChildChunk, ChunkedBook, ParentChunk
 
 
 def save_chunks(chunked: ChunkedBook, path: Path) -> Path:
+    """Write the chunks to `path`, replacing any earlier file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "parents": [asdict(p) for p in chunked.parents],
         "children": [asdict(c) for c in chunked.children],
     }
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    # Write a temporary file, then swap it in: a crash can't leave half a file.
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(path)
     return path
 
 
 def load_chunks(path: Path) -> ChunkedBook:
+    """Read chunks back; raises FileNotFoundError if they were never saved."""
     if not path.exists():
         raise FileNotFoundError(
             f"{path} not found. This document's chunk store is missing or its "
@@ -47,14 +44,10 @@ def display_title(title: str) -> str:
 
 
 def document_info(chunked: ChunkedBook) -> dict:
-    """
-    Derive the chapter list (and a fallback page estimate) from the chunks.
+    """The chapter list, and a page count estimated from the last chunk.
 
-    Only returns what is actually recoverable from the chunks: the ordered
-    chapter list and a page count estimated from the last indexed page. The
-    book's title and authoritative page count are NOT derivable from chunks —
-    callers supply those (see library.document_info_for). This function is
-    deliberately honest about that rather than substituting fixture values.
+    Chunks hold neither the book's title nor its exact page count;
+    library.document_info_for() adds those.
     """
     chapters: dict[int, dict] = {}
     max_page = 0
@@ -69,5 +62,5 @@ def document_info(chunked: ChunkedBook) -> dict:
     return {
         "chapters": ordered,
         "n_chapters": len(ordered),
-        "n_pages": max_page + 1,  # 1-based estimate; caller overrides with the real count
+        "n_pages": max_page + 1,  # end_page is 0-based
     }

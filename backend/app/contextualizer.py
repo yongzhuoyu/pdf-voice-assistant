@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from typing import Callable
 
 import anthropic
 from anthropic.types import Usage
@@ -55,25 +56,31 @@ def contextualize(
     chunked: ChunkedBook,
     *,
     progress: bool = True,
-    on_chunk=None,
+    on_chunk: Callable[[int, int], None] | None = None,
+    on_chapter: Callable[[], None] | None = None,
 ) -> ChunkedBook:
-    """Fill in `child.context` for every child chunk, in place.
+    """Fill in `child.context` for every child chunk that has none, in place.
+
+    If a call fails for good, the error is raised once the calls already running
+    have finished; the sentences written so far stay in `chunked`.
 
     `on_chunk(done, total)` is called after each one, from worker threads.
+    `on_chapter()` is called after each chapter, when no call is running.
     `progress` prints running token counts, which show whether caching works.
     """
-    # One call that fails for good fails the whole book, so outlast a rate limit
+    # One call that fails for good stops the whole book, so outlast a rate limit
     # (the SDK backs off between retries; its default is 2).
     client = anthropic.Anthropic(api_key=config.require_anthropic_key(), max_retries=8)
     chapter_text = {c.index: c.text for c in book.chapters}
     chapter_title = {c.index: c.title for c in book.chapters}
 
+    missing = [c for c in chunked.children if not c.context]
     by_chapter: dict[int, list[ChildChunk]] = {}
-    for c in chunked.children:
+    for c in missing:
         by_chapter.setdefault(c.chapter_index, []).append(c)
 
     total = len(chunked.children)
-    counters = {"done": 0, "cache_read": 0, "cache_write": 0, "uncached": 0}
+    counters = {"done": total - len(missing), "cache_read": 0, "cache_write": 0, "uncached": 0}
     lock = threading.Lock()
 
     def run_one(child: ChildChunk) -> None:
@@ -102,6 +109,8 @@ def contextualize(
             first, *rest = by_chapter[ch_idx]
             run_one(first)
             list(pool.map(run_one, rest))  # list() waits, and raises any error
+            if on_chapter:
+                on_chapter()
 
     return chunked
 
