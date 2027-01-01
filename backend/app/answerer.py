@@ -1,30 +1,18 @@
-"""
-Grounded answer generation with native citations.
-
-We hand Claude the retrieved parent passages as `document` content blocks with
-`citations: {enabled: true}`. Claude then answers using ONLY those documents and
-returns its answer split into text spans, each cited span carrying which document
-(and char range) it came from. This gives verifiable grounding for free — every
-claim in the answer can be traced back to a specific passage, which we map to a
-chapter + page for the UI's citation panel.
-
-Out-of-scope handling: if the documents don't contain the answer, we instruct
-Claude to say so plainly rather than inventing one.
-"""
+"""Answers a question from the retrieved passages, with citations to chapter and
+page (ADR 0005). The answer comes whole or piece by piece (ADR 0012)."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 
 import anthropic
+from anthropic.types import Message
 
 from app import config
 from app.retriever import RetrievedPassage
 
-
-# The model begins every reply with one of these exact tags so we can detect
-# scope deterministically instead of guessing from the prose. We strip the tag
-# before showing/speaking the answer.
+# The model starts its reply with one of these, so scope is read, not guessed.
 _IN_SCOPE_TAG = "[ANSWERED]"
 _OUT_OF_SCOPE_TAG = "[NOT_IN_BOOK]"
 
@@ -46,7 +34,7 @@ _SYSTEM = (
 
 @dataclass
 class Citation:
-    """One cited span, mapped back to chapter/page for the UI."""
+    """One quoted span and where it is in the book (pages are 0-based)."""
 
     quoted_text: str
     chapter_number: str
@@ -62,40 +50,75 @@ class Answer:
     out_of_scope: bool = False
 
 
+_NOTHING_FOUND = Answer(text="The book does not appear to cover that.", out_of_scope=True)
+
+
 def generate_answer(question: str, passages: list[RetrievedPassage]) -> Answer:
-    client = anthropic.Anthropic(
+    """The whole answer at once."""
+    client = _client()
+    if not passages:
+        return _NOTHING_FOUND
+    return _to_answer(client.messages.create(**_request(question, passages)), passages)
+
+
+def stream_answer(question: str, passages: list[RetrievedPassage]) -> Iterator[str | Answer]:
+    """Yield the answer's text as it is written, then the finished Answer.
+
+    The finished text is the one to keep: if Claude declines part-way, it
+    replaces what was already yielded. Closing the iterator stops Claude.
+    """
+    client = _client()
+    if not passages:
+        yield _NOTHING_FOUND.text
+        yield _NOTHING_FOUND
+        return
+
+    started = False
+    with client.messages.stream(**_request(question, passages)) as stream:
+        for text in _without_tag(stream.text_stream):
+            started = True
+            yield text
+        message = stream.get_final_message()
+
+    answer = _to_answer(message, passages)
+    if message.stop_reason == "refusal":
+        yield f"\n\n{answer.text}" if started else answer.text
+    yield answer
+
+
+def _client() -> anthropic.Anthropic:
+    return anthropic.Anthropic(
         api_key=config.require_anthropic_key(), timeout=config.ANSWER_TIMEOUT)
 
-    if not passages:
-        return Answer(text="The book does not appear to cover that.", out_of_scope=True)
 
-    # Build one citable document block per retrieved parent passage.
-    documents = []
-    for p in passages:
-        documents.append({
+def _request(question: str, passages: list[RetrievedPassage]) -> dict:
+    """The Claude request: one citable document per passage, then the question."""
+    documents = [
+        {
             "type": "document",
             "source": {"type": "text", "media_type": "text/plain", "data": p.text},
             "title": _source_title(p),
             "citations": {"enabled": True},
-        })
-
+        }
+        for p in passages
+    ]
     content = documents + [{"type": "text", "text": f"Question: {question}"}]
-    resp = client.messages.create(
-        model=config.ANSWER_MODEL,
-        max_tokens=config.ANSWER_MAX_TOKENS,
-        system=_SYSTEM,
-        messages=[{"role": "user", "content": content}],
-    )
+    return {
+        "model": config.ANSWER_MODEL,
+        "max_tokens": config.ANSWER_MAX_TOKENS,
+        "system": _SYSTEM,
+        "messages": [{"role": "user", "content": content}],
+    }
 
+
+def _to_answer(message: Message, passages: list[RetrievedPassage]) -> Answer:
     # Claude's safety checks declined; the reply may have no text to show or speak.
-    if resp.stop_reason == "refusal":
+    if message.stop_reason == "refusal":
         return Answer(text="Sorry, I can't help with that question.")
 
-    # Stitch the answer text and collect citations, mapping each cited document
-    # index back to the passage's chapter/page.
     text_parts: list[str] = []
     citations: list[Citation] = []
-    for block in resp.content:
+    for block in message.content:
         if block.type != "text":
             continue
         text_parts.append(block.text)
@@ -113,25 +136,35 @@ def generate_answer(question: str, passages: list[RetrievedPassage]) -> Answer:
                 end_page=end_page,
             ))
 
-    answer_text = "".join(text_parts).strip()
+    tag, text = _split_tag("".join(text_parts).strip())
+    # An answer with citations did find something in the book, even if the model
+    # tagged it as not covered because part of the question was missing.
+    out_of_scope = tag == _OUT_OF_SCOPE_TAG and not citations
+    return Answer(text=text, citations=citations, out_of_scope=out_of_scope)
 
-    # Strip the model's scope tag from the spoken text.
-    tagged_out_of_scope = False
-    if answer_text.startswith(_OUT_OF_SCOPE_TAG):
-        tagged_out_of_scope = True
-        answer_text = answer_text[len(_OUT_OF_SCOPE_TAG):].lstrip()
-    elif answer_text.startswith(_IN_SCOPE_TAG):
-        answer_text = answer_text[len(_IN_SCOPE_TAG):].lstrip()
 
-    # Only flag out-of-scope when the question is FULLY unanswerable from the
-    # book — i.e. the model cited nothing. If it grounded its answer in real
-    # passages (citations exist), it's in-scope even if it noted a gap ("the
-    # book describes X but doesn't say Y"). This avoids the contradictory
-    # "Not covered" banner sitting above an answer that clearly discusses the
-    # topic, which happens when a book only partially covers a question.
-    out_of_scope = tagged_out_of_scope and not citations
+def _split_tag(text: str) -> tuple[str, str]:
+    """The scope tag ("" if missing) and the text after it."""
+    for tag in (_IN_SCOPE_TAG, _OUT_OF_SCOPE_TAG):
+        if text.startswith(tag):
+            return tag, text[len(tag):].lstrip()
+    return "", text
 
-    return Answer(text=answer_text, citations=citations, out_of_scope=out_of_scope)
+
+def _without_tag(pieces: Iterable[str]) -> Iterator[str]:
+    """Drop the scope tag from streamed text, even when it arrives in parts."""
+    held, started = "", False
+    for piece in pieces:
+        if started:
+            yield piece
+            continue
+        held = (held + piece).lstrip()
+        if _IN_SCOPE_TAG.startswith(held) or _OUT_OF_SCOPE_TAG.startswith(held):
+            continue  # still could be a tag: wait for more
+        _, held = _split_tag(held)
+        if held:
+            started = True
+            yield held
 
 
 def _source_title(p: RetrievedPassage) -> str:
@@ -148,10 +181,10 @@ def _cited_pages(p: RetrievedPassage, citation) -> tuple[int, int]:
     end = getattr(citation, "end_char_index", None)
     if not p.page_breaks or start is None or end is None:
         return p.start_page, p.end_page
-    return _page_at(p.page_breaks, start), _page_at(p.page_breaks, max(end - 1, start))
+    return page_at(p.page_breaks, start), page_at(p.page_breaks, max(end - 1, start))
 
 
-def _page_at(page_breaks: list[tuple[int, int]], char_index: int) -> int:
+def page_at(page_breaks: list[tuple[int, int]], char_index: int) -> int:
     page = page_breaks[0][1]
     for offset, break_page in page_breaks:
         if offset > char_index:

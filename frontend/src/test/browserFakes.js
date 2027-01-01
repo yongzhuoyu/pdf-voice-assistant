@@ -1,14 +1,20 @@
 // Stand-ins for the browser audio features that jsdom does not implement.
 import { vi } from "vitest";
 
-/** Fake <audio> playback; returns the play and pause spies. */
+/**
+ * Fake <audio> playback. Clip n is "blob:n"; played lists the clips in the order
+ * they started. Fire "ended" on the <audio> element to finish one.
+ */
 export function fakePlayback() {
-  URL.createObjectURL = vi.fn(() => "blob:answer");
+  const played = [];
+  let clips = 0;
+  URL.createObjectURL = vi.fn(() => `blob:${++clips}`);
   URL.revokeObjectURL = vi.fn();
-  return {
-    play: vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(),
-    pause: vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(),
-  };
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(async function () {
+    played.push(this.src);
+  });
+  const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue();
+  return { played, pause };
 }
 
 /** Fake microphone; returns the getUserMedia spy and the mic track's stop spy. */
@@ -26,8 +32,8 @@ export function fakeMicrophone() {
     }
     stop() {
       this.state = "inactive";
-      this.ondataavailable({ data: new Blob(["speech"]) });
-      this.onstop();
+      this.ondataavailable?.({ data: new Blob(["speech"]) });
+      this.onstop?.();
     }
   });
 

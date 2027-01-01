@@ -37,6 +37,11 @@ CONTEXT_CONCURRENCY = 25  # calls at once; raise it if your rate limit allows
 # Reranks the candidates. Runs locally, so it costs nothing per question.
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
+# --- Follow-up questions (rewritten by CONTEXT_MODEL before the search) ---
+HISTORY_TURNS = 3      # earlier questions the rewrite sees
+HISTORY_CHARS = 1500   # of each earlier question and answer; most answers fit
+REWRITE_TIMEOUT = 5    # seconds; after that the question is searched as asked
+
 # --- Embeddings (meaning search) ---
 # Set EMBED_MODEL to LOCAL_EMBED_MODEL to run without Gemini. Each index records
 # the model that built it, so a change affects only books indexed afterwards
@@ -47,6 +52,7 @@ EMBED_MODEL = os.getenv("EMBED_MODEL", "gemini-embedding-001")
 # --- Voice (Deepgram) ---
 ASR_MODEL = "nova-2"           # speech to text
 TTS_MODEL = "aura-asteria-en"  # text to speech
+TTS_CONCURRENCY = 3            # sentences of one answer spoken at the same time
 
 # --- Chunking (parent-child) ---
 CHILD_CHUNK_TOKENS = 300    # small, so a search match is precise

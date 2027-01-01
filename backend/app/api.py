@@ -1,27 +1,9 @@
-"""
-FastAPI app — exposes the retrieval pipeline over HTTP, with voice in/out and
-multi-document (upload-your-own-book) support.
+"""The HTTP API: the library of books, and questions about them by text or voice.
 
-Design notes:
-- Retrievers are expensive to load (cross-encoder + Chroma collection), so we
-  cache one per document and reuse it across requests, loading lazily on first
-  use. Think of it like a connection pool, keyed by document.
-- Every route is a plain `def`: each makes blocking calls (Deepgram, Claude,
-  PDF parsing), and FastAPI runs `def` routes in a thread pool, so one slow
-  request does not hold up the others.
-- Uploading a book kicks off indexing in a BACKGROUND thread (one LLM call per
-  chunk; quick for a short book, longer for a large one). The upload request
-  returns immediately with a document id; the UI polls /documents/{id} for
-  progress.
+Routes are plain `def` because they make blocking calls: FastAPI runs each one
+in a thread pool, so a slow question does not hold up other requests.
 
-Endpoints:
-  GET  /health                 — liveness
-  GET  /documents              — list all books + their indexing status
-  POST /documents              — upload a PDF, start background indexing
-  GET  /documents/{id}         — one book's status/progress
-  GET  /document?doc_id=...    — metadata (title, chapters, pages) for a book
-  POST /ask     {question, doc_id?}      — grounded answer + citations (text)
-  POST /voice   (audio, doc_id?)         — spoken question -> spoken answer
+/transcribe and /speak are in speech_api.py.
 """
 
 from __future__ import annotations
@@ -29,26 +11,33 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
+import json
 import logging
 import threading
-from contextlib import asynccontextmanager
+from collections.abc import Iterator
+from contextlib import asynccontextmanager, closing
+from typing import Annotated
 
 import anthropic
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, Json
 from pypdf import PdfReader
+from starlette.background import BackgroundTask
 
-from app import config, library, voice
+from app import config, library, speech_api, voice
+from app.answerer import Answer, generate_answer, stream_answer
 from app.embedder import EmbeddingError
+from app.followup import Turn, standalone_question
 from app.retriever import Retriever, get_reranker
+from app.speech_api import transcribe_upload
 from app.store import display_title
-from app.answerer import generate_answer, Answer
 
 
-# --- Retriever cache (one per document, lazy-loaded) ---
 class RetrieverCache:
+    """Keeps each book's search index in memory after its first question."""
+
     def __init__(self):
         self._by_doc: dict[str, tuple] = {}   # doc_id -> (Retriever, chunked, info)
         self._lock = threading.Lock()
@@ -75,11 +64,8 @@ class RetrieverCache:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Fail any indexing jobs orphaned by a previous restart.
     library.recover_orphaned_jobs()
-    # Warm the cross-encoder reranker at startup so the first query (or the
-    # /document call right after an upload) doesn't block while weights load —
-    # that stall looked like the app hanging after an upload.
+    # Load the model now, or the first question would seem to hang.
     get_reranker()
     app.state.cache = RetrieverCache()
     yield
@@ -100,34 +86,56 @@ app.add_middleware(
 _log = logging.getLogger(__name__)
 
 
+def _error_detail(exc: Exception) -> str:
+    """What to tell the user about a failure."""
+    if isinstance(exc, anthropic.AuthenticationError):
+        return "Claude rejected the API key. Check ANTHROPIC_API_KEY in backend/.env."
+    if isinstance(exc, anthropic.APIError):
+        return "Claude could not answer just now. Please try again."
+    if isinstance(exc, (EmbeddingError, config.MissingKeyError)):
+        return str(exc)
+    return "Something went wrong. Please try again."
+
+
 @app.exception_handler(anthropic.APIError)
 def claude_error(request: Request, exc: anthropic.APIError):
     _log.error("Claude request failed", exc_info=exc)
-    if isinstance(exc, anthropic.AuthenticationError):
-        detail = "Claude rejected the API key. Check ANTHROPIC_API_KEY in backend/.env."
-    else:
-        detail = "Claude could not answer just now. Please try again."
-    return JSONResponse(status_code=502, content={"detail": detail})
+    return JSONResponse(status_code=502, content={"detail": _error_detail(exc)})
 
 
 @app.exception_handler(EmbeddingError)
 def embedding_error(request: Request, exc: EmbeddingError):
     _log.error("Gemini request failed", exc_info=exc)
-    return JSONResponse(status_code=502, content={"detail": str(exc)})
+    return JSONResponse(status_code=502, content={"detail": _error_detail(exc)})
 
 
 @app.exception_handler(config.MissingKeyError)
 def missing_key_error(request: Request, exc: config.MissingKeyError):
-    return JSONResponse(status_code=503, content={"detail": str(exc)})
+    return JSONResponse(status_code=503, content={"detail": _error_detail(exc)})
+
+
+@app.exception_handler(voice.VoiceError)
+def readable_error(request: Request, exc: voice.VoiceError):
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+
+
+app.include_router(speech_api.router)
 
 
 # --- Schemas ---
 class AskRequest(BaseModel):
     question: str
     doc_id: str | None = None
+    history: list[Turn] = []  # oldest first
+
+
+class AskStreamRequest(AskRequest):
+    speak: bool = False
 
 
 class CitationOut(BaseModel):
+    """A citation as the user sees it, with pages counted from 1."""
+
     quoted_text: str
     chapter_number: str
     chapter_title: str
@@ -135,22 +143,25 @@ class CitationOut(BaseModel):
     end_page: int
 
 
-class AskResponse(BaseModel):
+class AnswerOut(BaseModel):
     answer: str
     out_of_scope: bool
     citations: list[CitationOut]
 
 
-class VoiceResponse(AskResponse):
+class AskResponse(AnswerOut):
+    searched_for: str | None = None  # set if a follow-up question was rewritten
+
+
+class VoiceResponse(AnswerOut):
     transcript: str
     audio_base64: str         # empty if speech failed; see audio_error
     audio_error: str = ""
-    audio_mime: str = "audio/mpeg"
+    audio_mime: str = voice.AUDIO_MIME
 
 
-def _to_response(answer: Answer) -> AskResponse:
-    # Pages are 0-based internally; present them 1-based to the user (page 0 -> 1).
-    return AskResponse(
+def _to_response(answer: Answer) -> AnswerOut:
+    return AnswerOut(
         answer=answer.text,
         out_of_scope=answer.out_of_scope,
         citations=[
@@ -173,15 +184,73 @@ def _default_doc_id() -> str | None:
 
 
 def _resolve_doc_id(doc_id: str | None) -> str:
-    """
-    Use the given doc, or fall back to the most recent ready document. Raises if
-    none is available — used by /ask and /voice, where you can't answer without
-    a book.
-    """
+    """The given book, or the most recent ready one. Raises a 409 if none is."""
     resolved = doc_id or _default_doc_id()
     if resolved is None:
         raise HTTPException(status_code=409, detail="no document is ready yet")
     return resolved
+
+
+def _require_question(req: AskRequest) -> str:
+    question = req.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="question must not be empty")
+    return question
+
+
+def _retriever_for(doc_id: str | None) -> Retriever:
+    retriever, _, _ = app.state.cache.get(_resolve_doc_id(doc_id))
+    return retriever
+
+
+# --- Streamed replies (ADR 0012) ---
+def _reply_events(
+    question: str, history: list[Turn], retriever: Retriever, *, speak: bool
+) -> Iterator[dict]:
+    """Search for the question, then yield the answer as it is written and spoken."""
+    search_question = standalone_question(question, history)
+    if search_question != question:
+        yield {"type": "searched_for", "text": search_question}
+    passages = retriever.retrieve(search_question)
+
+    # Leaving this block, for whatever reason, stops both Claude and the speech.
+    with (closing(stream_answer(search_question, passages)) as parts,
+          closing(voice.Speaker(voice.synthesize)) as speaker):
+        for part in parts:
+            if isinstance(part, Answer):
+                answer = part
+                continue
+            yield {"type": "text", "text": part}
+            if speak:
+                speaker.add(part)
+                yield from speaker.ready_events()
+        if speak:
+            yield from speaker.remaining_events()
+
+    yield {"type": "done", **_to_response(answer).model_dump()}
+
+
+def _stream(events: Iterator[dict]) -> StreamingResponse:
+    """Send events as JSON Lines.
+
+    The status code goes out before the first event, so the first one is
+    produced here: if that fails, the client still gets a normal HTTP error.
+    """
+    first = next(events)
+
+    def lines() -> Iterator[str]:
+        yield json.dumps(first) + "\n"
+        try:
+            for event in events:
+                yield json.dumps(event) + "\n"
+        except Exception as exc:
+            _log.error("A streamed reply failed part-way", exc_info=exc)
+            yield json.dumps({"type": "error", "detail": _error_detail(exc)}) + "\n"
+
+    # Starlette stops reading `lines` when the client disconnects, then runs the
+    # background task, which ends the work still going on behind `events`.
+    return StreamingResponse(
+        lines(), media_type="application/jsonl", background=BackgroundTask(events.close))
 
 
 # --- Endpoints ---
@@ -211,7 +280,6 @@ def upload_document(file: UploadFile = File(...), title: str | None = Form(None)
     if not pdf_bytes:
         raise HTTPException(status_code=400, detail="empty file")
 
-    # Size guard.
     max_bytes = config.MAX_UPLOAD_MB * 1024 * 1024
     if len(pdf_bytes) > max_bytes:
         raise HTTPException(
@@ -219,7 +287,6 @@ def upload_document(file: UploadFile = File(...), title: str | None = Form(None)
             detail=f"PDF is too large (max {config.MAX_UPLOAD_MB} MB).",
         )
 
-    # Page-count guard + that it's a readable PDF at all.
     try:
         n_pages = len(PdfReader(io.BytesIO(pdf_bytes)).pages)
     except Exception:
@@ -230,14 +297,13 @@ def upload_document(file: UploadFile = File(...), title: str | None = Form(None)
             detail=f"PDF has too many pages ({n_pages}; max {config.MAX_UPLOAD_PAGES}).",
         )
 
-    # Duplicate guard: if this exact PDF is ready or already being indexed,
-    # return that document instead of paying to index it twice.
+    # Indexing the same PDF twice would cost money for nothing.
     existing = library.find_by_content_hash(hashlib.sha256(pdf_bytes).hexdigest())
     if existing:
         return {"id": existing.id, "status": existing.status, "duplicate": True}
 
     doc_id = library.create_document(pdf_bytes, file.filename, title=title)
-    # Index in the background so the request returns immediately.
+    # Indexing takes minutes; the client polls /documents/{id} for progress.
     threading.Thread(target=library.build_document, args=(doc_id,), daemon=True).start()
     return {"id": doc_id, "status": library.STATUS_INDEXING}
 
@@ -255,8 +321,7 @@ def delete_document(doc_id: str):
 
 @app.get("/document")
 def document(doc_id: str | None = None):
-    # An empty library is a valid state, not an error — return a clean null
-    # document rather than a 409, so the frontend's first load is quiet.
+    # An empty library is a valid state, not an error.
     resolved = doc_id or _default_doc_id()
     if resolved is None:
         return {"id": None}
@@ -266,39 +331,29 @@ def document(doc_id: str | None = None):
     return {"id": resolved, "questions": questions, **info}
 
 
-@app.post("/ask", response_model=AskResponse)
-def ask(req: AskRequest):
-    question = req.question.strip()
-    if not question:
-        raise HTTPException(status_code=400, detail="question must not be empty")
-    doc_id = _resolve_doc_id(req.doc_id)
-    retriever, _, _ = app.state.cache.get(doc_id)
-    passages = retriever.retrieve(question)
-    answer = generate_answer(question, passages)
-    return _to_response(answer)
+@app.post("/ask")
+def ask(req: AskRequest) -> AskResponse:
+    question = _require_question(req)
+    retriever = _retriever_for(req.doc_id)
+    search_question = standalone_question(question, req.history)
+    answer = generate_answer(search_question, retriever.retrieve(search_question))
+    return AskResponse(
+        **_to_response(answer).model_dump(),
+        searched_for=search_question if search_question != question else None,
+    )
 
 
-@app.post("/voice", response_model=VoiceResponse)
-def voice_ask(audio: UploadFile = File(...), doc_id: str | None = Form(None)):
-    audio_bytes = audio.file.read()
-    if not audio_bytes:
-        raise HTTPException(status_code=400, detail="empty audio upload")
-    if len(audio_bytes) > config.MAX_AUDIO_MB * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="that recording is too long.")
+@app.post("/ask/stream")
+def ask_stream(req: AskStreamRequest) -> StreamingResponse:
+    question = _require_question(req)
+    retriever = _retriever_for(req.doc_id)
+    return _stream(_reply_events(question, req.history, retriever, speak=req.speak))
 
-    content_type = audio.content_type or "audio/webm"
-    try:
-        transcript = voice.transcribe(audio_bytes, content_type=content_type)
-    except voice.VoiceError as e:
-        raise HTTPException(status_code=e.status_code, detail=e.message) from e
-    if not transcript:
-        raise HTTPException(status_code=422,
-                            detail="could not transcribe audio; please try again")
 
-    doc_id = _resolve_doc_id(doc_id)
-    retriever, _, _ = app.state.cache.get(doc_id)
-    passages = retriever.retrieve(transcript)
-    answer = generate_answer(transcript, passages)
+@app.post("/voice")
+def voice_ask(audio: UploadFile = File(...), doc_id: str | None = Form(None)) -> VoiceResponse:
+    transcript = transcribe_upload(audio)
+    answer = generate_answer(transcript, _retriever_for(doc_id).retrieve(transcript))
 
     # The written answer is worth showing even if it can't be read aloud.
     audio_out, audio_error = b"", ""
@@ -307,10 +362,25 @@ def voice_ask(audio: UploadFile = File(...), doc_id: str | None = Form(None)):
     except voice.VoiceError as e:
         audio_error = e.message
 
-    base = _to_response(answer)
     return VoiceResponse(
-        **base.model_dump(),
+        **_to_response(answer).model_dump(),
         transcript=transcript,
         audio_base64=base64.b64encode(audio_out).decode("ascii"),
         audio_error=audio_error,
     )
+
+
+@app.post("/voice/stream")
+def voice_stream(
+    audio: Annotated[UploadFile, File()],
+    doc_id: Annotated[str | None, Form()] = None,
+    history: Annotated[Json[list[Turn]], Form()] = [],  # oldest first, as JSON text
+) -> StreamingResponse:
+    retriever = _retriever_for(doc_id)  # first, so a missing book costs no transcription
+    transcript = transcribe_upload(audio)
+
+    def events() -> Iterator[dict]:
+        yield {"type": "transcript", "text": transcript}
+        yield from _reply_events(transcript, history, retriever, speak=True)
+
+    return _stream(events())

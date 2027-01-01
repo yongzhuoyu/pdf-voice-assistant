@@ -9,6 +9,11 @@ import "./App.css";
 
 // The shell: owns the library, the active book and the page's one error
 // message. What the reader does with the book lives in a view.
+//
+// Every view takes the same props: the active book (or null), the error and a
+// way to set it, and onHasResultChange, which says whether there is anything to
+// start again from. Its ref offers clear(), called just before the book
+// changes, and reset(), called when the reader clicks the wordmark.
 export default function App() {
   const [error, setError] = useState("");
   const [hasResult, setHasResult] = useState(false);
@@ -27,11 +32,6 @@ export default function App() {
     setError("");
   }
 
-  function askToRemove() {
-    const record = library.docs.find((d) => d.id === doc.id);
-    setBookToRemove({ id: doc.id, title: record?.title || "this book" });
-  }
-
   function confirmRemove() {
     setBookToRemove(null);
     library.remove(bookToRemove.id);
@@ -47,7 +47,7 @@ export default function App() {
         fileInputRef={fileInputRef}
         onSelect={library.select}
         onUpload={library.upload}
-        onRemove={askToRemove}
+        onRemove={() => setBookToRemove(doc)}
         onHome={goHome}
       />
 

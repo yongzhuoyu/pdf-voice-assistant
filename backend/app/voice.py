@@ -1,23 +1,13 @@
-"""
-Voice layer — speech<->text via Deepgram, over plain REST.
-
-We call Deepgram's HTTP API directly with httpx (already a transitive dep) rather
-than pulling in their SDK: it's a simple request/response API, keeps the
-dependency surface small, and matches the project's "feels like any web API"
-rationale for choosing Deepgram.
-
-  transcribe(audio_bytes)  -> text         (ASR: Deepgram Nova)
-  synthesize(text)         -> audio bytes  (TTS: Deepgram Aura)
-
-The TTS function is written behind a small Protocol so a different provider
-(e.g. ElevenLabs for a nicer demo voice) can be swapped in without touching the
-endpoint code — only the implementation passed to it changes.
-"""
+"""Speech to text and text to speech, through Deepgram's REST API (ADR 0006)."""
 
 from __future__ import annotations
 
+import base64
 import re
 import textwrap
+from collections import deque
+from collections.abc import Iterator
+from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Protocol
 
 import httpx
@@ -27,15 +17,25 @@ from app import config
 _DG_LISTEN = "https://api.deepgram.com/v1/listen"
 _DG_SPEAK = "https://api.deepgram.com/v1/speak"
 
+AUDIO_MIME = "audio/mpeg"
+
 # Deepgram rejects longer text with a 413.
 MAX_TTS_CHARS = 2000
 
-# Reasonable network timeout: ASR/TTS on a short clip is quick, but allow slack.
 _TIMEOUT = httpx.Timeout(30.0)
+
+# A full stop only ends a sentence if it follows a word (not the "." in
+# "git add .") and the next word does not start in lower case. A new line
+# always ends one.
+_SENTENCE_END = re.compile(r"""(?<=\S)[.!?]["')\]”’]*\s+(?=[^\sa-z])|\s*\n\s*(?=\S)""")
+_ABBREVIATION = re.compile(r"\b(e\.g|i\.e|cf|vs|figs?|pp?|dr|mrs?|ms|prof)\.$", re.IGNORECASE)
+
+# Shorter sentences ("Yes.") sound clipped on their own, so they join the next.
+_MIN_SENTENCE_CHARS = 20
 
 
 class VoiceError(Exception):
-    """A voice (ASR/TTS) failure with a user-facing message and HTTP status."""
+    """A speech failure with a message safe to show the user and an HTTP status."""
 
     def __init__(self, message: str, status_code: int = 502):
         super().__init__(message)
@@ -44,7 +44,7 @@ class VoiceError(Exception):
 
 
 def _post(url: str, *, params, headers, **kw) -> httpx.Response:
-    """POST to Deepgram, translating transport/HTTP errors into VoiceError."""
+    """POST to Deepgram, turning any failure into a VoiceError."""
     try:
         resp = httpx.post(url, params=params, headers=headers, timeout=_TIMEOUT, **kw)
         resp.raise_for_status()
@@ -62,15 +62,11 @@ def _post(url: str, *, params, headers, **kw) -> httpx.Response:
 
 
 def transcribe(audio_bytes: bytes, *, content_type: str = "audio/webm") -> str:
-    """
-    Speech -> text. Sends the raw audio to Deepgram's pre-recorded endpoint and
-    returns the best transcript. `content_type` should match the recording the
-    browser produced (the MediaRecorder default is usually audio/webm).
-    """
+    """Speech to text; empty if no speech was heard. Raises VoiceError."""
     key = config.require_deepgram_key()
     params = {
         "model": config.ASR_MODEL,
-        "smart_format": "true",  # punctuation + capitalization
+        "smart_format": "true",
         "punctuate": "true",
     }
     headers = {"Authorization": f"Token {key}", "Content-Type": content_type}
@@ -83,16 +79,13 @@ def transcribe(audio_bytes: bytes, *, content_type: str = "audio/webm") -> str:
 
 
 class Synthesizer(Protocol):
-    """Pluggable TTS: any callable that turns text into audio bytes."""
+    """Any function that turns text into audio, so the voice provider can change."""
 
     def __call__(self, text: str) -> bytes: ...
 
 
 def synthesize(text: str) -> bytes:
-    """
-    Text -> speech (MP3 bytes) via Deepgram Aura. Default Synthesizer
-    implementation; swap this out for ElevenLabs etc. without changing callers.
-    """
+    """Text to speech, as MP3. Raises VoiceError."""
     key = config.require_deepgram_key()
     params = {"model": config.TTS_MODEL, "encoding": "mp3"}
     headers = {"Authorization": f"Token {key}", "Content-Type": "application/json"}
@@ -103,10 +96,83 @@ def synthesize(text: str) -> bytes:
     )
 
 
+class Speaker:
+    """Speaks an answer while it is still being written.
+
+    Sentences are synthesised side by side, but their audio events always come
+    out in order. After one failure it stays silent, because an answer with a
+    sentence missing could mean something else.
+    """
+
+    def __init__(self, synthesizer: Synthesizer):
+        self._synthesize = synthesizer
+        self._pool = ThreadPoolExecutor(max_workers=config.TTS_CONCURRENCY)
+        self._clips: deque[Future[bytes]] = deque()
+        self._unfinished = ""
+        self._clips_sent = 0
+        self._failed = False
+
+    def add(self, text: str) -> None:
+        """Take more of the answer and start on any sentence it completes."""
+        sentences, self._unfinished = split_sentences(self._unfinished + text)
+        for sentence in sentences:
+            self._start(sentence)
+
+    def ready_events(self) -> Iterator[dict]:
+        """The next clips in order, stopping at the first one not finished yet."""
+        while self._clips and self._clips[0].done():
+            yield self._next_event()
+
+    def remaining_events(self) -> Iterator[dict]:
+        """Speak the end of the answer and wait for every clip still to come."""
+        self._start(self._unfinished.strip())
+        self._unfinished = ""
+        while self._clips:
+            yield self._next_event()
+
+    def close(self) -> None:
+        """Drop the sentences not started yet, without waiting for the others."""
+        self._clips.clear()
+        self._pool.shutdown(wait=False, cancel_futures=True)
+
+    def _start(self, sentence: str) -> None:
+        if sentence and not self._failed:
+            self._clips.append(self._pool.submit(self._synthesize, sentence))
+
+    def _next_event(self) -> dict:
+        try:
+            audio = self._clips.popleft().result()
+        except (VoiceError, config.MissingKeyError) as e:
+            self._failed = True
+            self.close()
+            return {"type": "audio_error", "detail": str(e)}
+        event = {"type": "audio", "index": self._clips_sent, "mime": AUDIO_MIME,
+                 "audio_base64": base64.b64encode(audio).decode("ascii")}
+        self._clips_sent += 1
+        return event
+
+
+def split_sentences(text: str) -> tuple[list[str], str]:
+    """The complete sentences in text, and the unfinished rest.
+
+    A sentence counts as complete once the next one has begun, because only
+    then is it clear that a full stop was not part of "e.g." or "3.12".
+    """
+    sentences: list[str] = []
+    start = 0
+    for match in _SENTENCE_END.finditer(text):
+        sentence = text[start:match.end()].strip()
+        if len(sentence) >= _MIN_SENTENCE_CHARS and not _ABBREVIATION.search(sentence):
+            sentences.append(sentence)
+            start = match.end()
+    return sentences, text[start:]
+
+
 def _speakable_pieces(text: str) -> list[str]:
     """Split text at sentence ends into pieces of at most MAX_TTS_CHARS."""
     pieces: list[str] = []
-    for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
+    complete, rest = split_sentences(text)
+    for sentence in [*complete, rest]:
         for part in textwrap.wrap(sentence, MAX_TTS_CHARS):  # splits only an over-long sentence
             if pieces and len(pieces[-1]) + 1 + len(part) <= MAX_TTS_CHARS:
                 pieces[-1] += " " + part

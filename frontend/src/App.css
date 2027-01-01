@@ -419,12 +419,45 @@
   color: var(--ink-3);
 }
 
+/* --- Mode switch --- */
+.modes { display: inline-flex; border: 2px solid var(--ink); margin-bottom: 2.5rem; }
+.mode {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: var(--paper);
+  border: none;
+  padding: 0.5rem 1.3rem;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.mode:hover { color: var(--accent); }
+.mode[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* --- Conversation: earlier turns, and how a follow-up was understood --- */
+.new-topic { margin-top: 2rem; }
+.searched-for { display: block; margin-top: 0.5rem; font-size: 0.75rem; color: var(--ink-3); }
+.earlier { margin-top: 2rem; border: 1.5px solid var(--rule-soft); padding: 0.8rem 1rem; }
+.earlier summary, .passage summary {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.earlier .answer { margin-top: 1.5rem; }
+.earlier .prose p { font-size: 1.05rem; }
+
 /* --- Responsive --- */
 @media (max-width: 640px) {
   .appbar { padding: 0.9rem 1rem; flex-wrap: wrap; gap: 0.5rem; }
   .brand-sub, .doc-meta { display: none; }
   .ask { flex-wrap: wrap; }
   .main { padding: 2rem 1rem 3rem; }
+  .point { grid-template-columns: 1fr; gap: 0.1rem; }
 }
 
 /* --- Confirmation modal (replaces window.confirm) --- */

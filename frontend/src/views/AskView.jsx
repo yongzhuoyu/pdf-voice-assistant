@@ -1,9 +1,13 @@
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
-import { askText, askVoice } from "../api";
 import Answer from "../components/Answer";
+import AudioControls from "../components/AudioControls";
+import EarlierTurns from "../components/EarlierTurns";
+import ErrorNotice from "../components/ErrorNotice";
 import Examples from "../components/Examples";
 import MicButton from "../components/MicButton";
+import StatusLine from "../components/StatusLine";
 import { useAudioPlayer } from "../hooks/useAudioPlayer";
+import { useConversation } from "../hooks/useConversation";
 import { useRecorder } from "../hooks/useRecorder";
 
 // Shown when a book has no generated questions yet.
@@ -13,21 +17,17 @@ const FALLBACK_EXAMPLES = [
   "What are the main topics?",
 ];
 
-/**
- * Ask mode: a typed or spoken question, and its answer with sources.
- *
- * The ref exposes clear(), which drops the current question and answer, and
- * reset(), which also empties the question box.
- */
+/** Ask mode: typed or spoken questions, answered with sources. App describes the props. */
 export default function AskView({ ref, doc, error, onError, onHasResultChange }) {
   const [question, setQuestion] = useState("");
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState("");
-
+  const inputRef = useRef(null);
   const recorder = useRecorder();
   const player = useAudioPlayer();
-  const requestRef = useRef(0);  // number of the latest question; older answers are ignored
+  const conversation = useConversation({ docId: doc?.id, player, onError });
+
+  const { turns } = conversation;
+  const current = turns.at(-1);
+  const waiting = current?.status === "waiting";
 
   useImperativeHandle(ref, () => ({
     clear,
@@ -37,76 +37,46 @@ export default function AskView({ ref, doc, error, onError, onHasResultChange })
     },
   }));
 
-  const hasResult = Boolean(result);
+  const hasResult = turns.length > 0;
   useEffect(() => {
     onHasResultChange(hasResult);
     return () => onHasResultChange(false);
   }, [hasResult, onHasResultChange]);
 
-  // An answer that arrives after the view has closed must be ignored too.
-  useEffect(() => () => {
-    requestRef.current += 1;
-  }, []);
-
-  // Also drops a question in progress, so its answer can't appear under another book.
   function clear() {
-    requestRef.current += 1;
-    player.stop();
-    setLoading(false);
-    setStatus("");
-    setResult(null);
+    recorder.cancel();
+    conversation.clear();
+  }
+
+  function startNewTopic() {
+    clear();
+    onError("");
+    inputRef.current.focus();
   }
 
   async function ask(text) {
     const query = text.trim();
-    if (!query || loading) return;
-    setQuestion(query);
-    await run(async () => {
-      const data = await askText(query, doc?.id);
-      return { ...data, transcript: null, audio_base64: null };
-    });
+    if (!query) return;
+    setQuestion("");
+    const succeeded = await conversation.askText(query);
+    // Give the question back to try again, unless the next one is being typed.
+    if (!succeeded) setQuestion((typed) => typed || query);
   }
 
   async function toggleRecording() {
-    if (loading) return;
     if (!recorder.recording) {
       onError("");
-      setResult(null);
-      player.stop();  // or the microphone would pick up the previous answer
+      conversation.stop();  // or the microphone would pick up the previous answer
       await recorder.start();
       return;
     }
-    const blob = await recorder.stop();
-    if (!blob) return;
-    await run(async () => {
-      setStatus("Transcribing and answering…");
-      return askVoice(blob, doc?.id);
-    });
+    const recording = await recorder.stop();
+    if (recording) await conversation.askVoice(recording);
   }
 
-  async function run(work) {
-    const request = ++requestRef.current;
-    const isLatest = () => request === requestRef.current;
-    player.stop();
-    setLoading(true);
-    onError("");
-    setResult(null);
-    try {
-      const data = await work();
-      if (!isLatest()) return;
-      setResult(data);
-      if (data.audio_base64) player.play(data.audio_base64, data.audio_mime);
-    } catch (err) {
-      if (isLatest()) onError(err.message || "Something went wrong.");
-    } finally {
-      if (isLatest()) {
-        setLoading(false);
-        setStatus("");
-      }
-    }
-  }
-
-  const showExamples = doc && !result && !error && !loading && !recorder.recording;
+  let status = "";
+  if (recorder.recording) status = "● Listening — click the microphone to finish.";
+  else if (waiting) status = current.question ? "Reading the book…" : "Transcribing and answering…";
 
   return (
     <>
@@ -124,58 +94,64 @@ export default function AskView({ ref, doc, error, onError, onHasResultChange })
             }}
           >
             <input
+              ref={inputRef}
               className="ask-input"
               type="text"
               value={question}
+              aria-label="Your question"
               placeholder="Type your question, or use the microphone…"
               onChange={(e) => setQuestion(e.target.value)}
-              disabled={loading || recorder.recording}
+              disabled={waiting || recorder.recording}
               autoFocus
             />
             <MicButton
+              label="Ask by voice"
               recording={recorder.recording}
               level={recorder.level}
-              disabled={loading}
+              disabled={waiting}
               onClick={toggleRecording}
             />
             <button
               className="ask-btn"
               type="submit"
-              disabled={loading || recorder.recording || !question.trim()}
+              disabled={waiting || recorder.recording || !question.trim()}
             >
-              {loading ? "Reading…" : "Ask"}
+              {waiting ? "Reading…" : "Ask"}
             </button>
           </form>
 
-          {recorder.recording && (
-            <p className="status-line live">● Listening — click the microphone to finish.</p>
-          )}
-          {status && !recorder.recording && <p className="status-line">{status}</p>}
+          <StatusLine live={recorder.recording}>{status}</StatusLine>
         </section>
       )}
 
-      {(error || recorder.error) && (
-        <p className="notice error">{error || recorder.error}</p>
-      )}
+      <ErrorNotice message={error || recorder.error} />
 
-      {showExamples && (
+      {doc && !current && !error && !recorder.recording && (
         <Examples
           examples={doc.questions?.length ? doc.questions : FALLBACK_EXAMPLES}
           onPick={ask}
         />
       )}
 
-      {result && (
-        <Answer
-          result={result}
-          playing={player.playing}
-          onStop={player.stop}
-          onReplay={player.replay}
-          hasAudio={Boolean(result.audio_base64)}
-        />
+      {current && (
+        <button className="audio-btn new-topic" onClick={startNewTopic}>New topic</button>
+      )}
+      {turns.length > 1 && <EarlierTurns turns={turns.slice(0, -1)} />}
+      {current && (
+        <Answer turn={current}>
+          {!recorder.recording && (
+            <AudioControls
+              active={player.playing}
+              hasAudio={player.hasAudio}
+              replayLabel="Replay answer"
+              onStop={player.stop}
+              onReplay={player.replay}
+            />
+          )}
+        </Answer>
       )}
 
-      <audio ref={player.audioRef} hidden onEnded={player.onEnded} />
+      <audio {...player.audioProps} />
     </>
   );
 }

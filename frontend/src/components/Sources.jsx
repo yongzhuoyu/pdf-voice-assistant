@@ -1,7 +1,7 @@
 // The numbered passages an answer is based on, each listed once.
 export default function Sources({ citations }) {
   const seen = new Set();
-  const uniqueCitations = (citations || []).filter((c) => {
+  const uniqueCitations = citations.filter((c) => {
     const key = `${c.chapter_number}-${c.start_page}-${c.end_page}`;
     if (seen.has(key)) return false;
     seen.add(key);

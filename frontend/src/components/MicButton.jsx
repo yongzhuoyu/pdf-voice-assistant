@@ -1,4 +1,4 @@
-export default function MicButton({ recording, level, disabled, onClick }) {
+export default function MicButton({ label, recording, level, disabled, onClick }) {
   const scale = recording ? 1 + level * 0.5 : 1;
   return (
     <button
@@ -6,8 +6,8 @@ export default function MicButton({ recording, level, disabled, onClick }) {
       className={`mic ${recording ? "mic-on" : ""}`}
       onClick={onClick}
       disabled={disabled}
-      title={recording ? "Stop recording" : "Ask by voice"}
-      aria-label={recording ? "Stop recording" : "Ask by voice"}
+      title={recording ? "Stop recording" : label}
+      aria-label={recording ? "Stop recording" : label}
     >
       <span className="mic-ring" style={{ transform: `scale(${scale})` }} />
       <MicGlyph stop={recording} />
