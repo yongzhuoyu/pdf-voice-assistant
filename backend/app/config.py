@@ -56,6 +56,7 @@ PARENT_CHUNK_TOKENS = 1200  # larger, so the answer model sees the surroundings
 DENSE_TOP_K = 20   # candidates from vector search
 BM25_TOP_K = 20    # candidates from lexical search
 RRF_K = 60         # Reciprocal Rank Fusion constant; 60 is the usual value
+RERANK_TOP_K = 20  # fused candidates the reranker scores
 FINAL_TOP_K = 5    # passages handed to the answer model
 
 

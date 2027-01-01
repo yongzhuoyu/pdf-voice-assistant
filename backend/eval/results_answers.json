@@ -1,0 +1,3138 @@
+{
+ "search": [
+  {
+   "id": "py01",
+   "book": "python",
+   "kind": "paraphrase",
+   "question": "How do I get my program to ask the person using it for something?",
+   "passages": [
+    "ch03-p02-c02",
+    "ch03-p02-c03"
+   ],
+   "answer": {
+    "text": "You use the input function. The book gives the pattern as variable = input(\"prompt\"), which has three parts. The variable is a name you choose, and the input is stored in the computer's memory and can be accessed later using the variable. The input function itself reads one line of input from the user. And the prompt is a short message that indicates the program is waiting for input. You can leave the prompt out or replace it with any message you like.\n\nSo, to ask for someone's name, you could write name, then an equals sign, then input, with your question in quotation marks inside the parentheses. Whatever the person types is then stored in the variable called name, ready for you to use later in the program.",
+    "citations": [
+     {
+      "quoted_text": "An input statement, variable = input(\"prompt\"), has three parts: 1. ",
+      "chapter_number": "1",
+      "chapter_title": "Statements",
+      "start_page": 21,
+      "end_page": 21
+     },
+     {
+      "quoted_text": "The input is stored in the computer's memory and can be accessed later using the variable. ",
+      "chapter_number": "1",
+      "chapter_title": "Statements",
+      "start_page": 21,
+      "end_page": 21
+     },
+     {
+      "quoted_text": "The input() function reads one line of input from the user. ",
+      "chapter_number": "1",
+      "chapter_title": "Statements",
+      "start_page": 21,
+      "end_page": 21
+     },
+     {
+      "quoted_text": "A prompt is a short message that indicates the program is waiting for input. ",
+      "chapter_number": "1",
+      "chapter_title": "Statements",
+      "start_page": 21,
+      "end_page": 21
+     },
+     {
+      "quoted_text": "In the statement above, \"prompt\" can be omitted or replaced with any message. ",
+      "chapter_number": "1",
+      "chapter_title": "Statements",
+      "start_page": 21,
+      "end_page": 21
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.106187792000128,
+    "usage": {
+     "input": 15321,
+     "output": 300,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Use the input() function, e.g. name = input(\"prompt\"). It shows the prompt, reads one line typed by the user and returns it to store in a variable.",
+   "sent": [
+    "ch03-p07",
+    "ch03-p08",
+    "ch03-p02",
+    "ch11-p01",
+    "ch03-p04"
+   ],
+   "good_citations": 5,
+   "verdict": {
+    "reason": "The answer gives all the key facts (use input() with an optional prompt message, it reads one line typed by the user, and the result is stored in a variable for later use) with no contradiction of the reference.",
+    "correct": true,
+    "usage": {
+     "input": 638,
+     "output": 157,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py02",
+   "book": "python",
+   "kind": "paraphrase",
+   "question": "Why do I get tiny errors when I do maths with decimals in Python?",
+   "passages": [
+    "ch04-p03-c02",
+    "ch04-p03-c03"
+   ],
+   "answer": {
+    "text": "The errors come from how computers store numbers. Python stores floating-point values as binary, meaning only zeros and ones, and converting a floating-point number to binary results in specific types of floating-point errors.\n\nThe tiny ones you are seeing are called round-off errors. A round-off error occurs when a floating-point value is stored as an approximation rather than its true value. For example, when you store 0.1, the binary version converts back to a number very slightly larger than 0.1, so it is not exactly equal.\n\nTo deal with this, the book suggests Python's round function, which can be used to mitigate floating-point errors. You give it the number to be rounded, and then the number of decimal places you want. For instance, rounding 2.451 to two decimal places gives 2.45.",
+    "citations": [
+     {
+      "quoted_text": "Floating-point values are stored as binary by Python. ",
+      "chapter_number": "2",
+      "chapter_title": "Expressions",
+      "start_page": 55,
+      "end_page": 55
+     },
+     {
+      "quoted_text": "The conversion of a floating point number to the underlying binary results in specific types of floating-point errors. ",
+      "chapter_number": "2",
+      "chapter_title": "Expressions",
+      "start_page": 55,
+      "end_page": 55
+     },
+     {
+      "quoted_text": "A round-off error occurs when floating-point values are stored erroneously as an approximation. ",
+      "chapter_number": "2",
+      "chapter_title": "Expressions",
+      "start_page": 55,
+      "end_page": 55
+     },
+     {
+      "quoted_text": "Ex: Storing the float (0.1)10 results in binary values that actually produce (0.1000000000000000055511151231257827021181583404541015625)10 when converted back, which is not exactly equal to (0.1)10. ",
+      "chapter_number": "2",
+      "chapter_title": "Expressions",
+      "start_page": 55,
+      "end_page": 55
+     },
+     {
+      "quoted_text": "The round() function can be used to mitigate floating-point errors. ",
+      "chapter_number": "2",
+      "chapter_title": "Expressions",
+      "start_page": 56,
+      "end_page": 56
+     },
+     {
+      "quoted_text": "The first argument is the number to be rounded. The second argument decides the number of decimal places to which the number is rounded. ",
+      "chapter_number": "2",
+      "chapter_title": "Expressions",
+      "start_page": 56,
+      "end_page": 56
+     },
+     {
+      "quoted_text": "Ex: • round(2.451, 2) = 2.45 • round(2.451) = 2 CHECKPOINT Examples of round() function Examples of a round () function; ch 2, video 7 (https://www.openstax.org/r/round-function) CONCEPTS IN PRACTICE Examples of round() function 3 . ",
+      "chapter_number": "2",
+      "chapter_title": "Expressions",
+      "start_page": 56,
+      "end_page": 57
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.46735108399298,
+    "usage": {
+     "input": 18891,
+     "output": 382,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Floating-point numbers are stored in binary, and many decimals such as 0.1 can only be stored approximately, which causes round-off errors.",
+   "sent": [
+    "ch04-p03",
+    "ch04-p05",
+    "ch18-p02",
+    "ch04-p04",
+    "ch04-p07"
+   ],
+   "good_citations": 7,
+   "verdict": {
+    "reason": "The answer gives all the key facts (floating-point numbers are stored in binary, values such as 0.1 are held only approximately, and this causes round-off errors), and its extra detail about using round does not contradict the reference.",
+    "correct": true,
+    "usage": {
+     "input": 684,
+     "output": 148,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py03",
+   "book": "python",
+   "kind": "paraphrase",
+   "question": "How do I get just what's left over after a division?",
+   "passages": [
+    "ch04-p04-c01",
+    "ch04-p04-c02",
+    "ch04-p08-c01",
+    "ch18-p02-c04"
+   ],
+   "answer": {
+    "text": "Use the modulo operator, which is the percent sign. It divides x by y and returns the remainder as an integer. For example, 7 % 4 is 3, because 4 goes into 7 one time, with remainder 3. When reading it out loud, a programmer would say \"seven mod four.\"",
+    "citations": [
+     {
+      "quoted_text": "Ex: 7 // 4 is 1. x % y (Modulo) Divides x by y and returns the remainder as an integer. ",
+      "chapter_number": "2",
+      "chapter_title": "Expressions",
+      "start_page": 73,
+      "end_page": 73
+     },
+     {
+      "quoted_text": "Ex: 7 % 4 is 3. ",
+      "chapter_number": "2",
+      "chapter_title": "Expressions",
+      "start_page": 58,
+      "end_page": 58
+     },
+     {
+      "quoted_text": "Ex: 7 // 4 is 1 because 4 goes into 7 one time, remainder 3. ",
+      "chapter_number": "2",
+      "chapter_title": "Expressions",
+      "start_page": 58,
+      "end_page": 58
+     },
+     {
+      "quoted_text": "Ex: When reading 7 % 4 out loud, a programmer would say \"seven mod four.\" ",
+      "chapter_number": "2",
+      "chapter_title": "Expressions",
+      "start_page": 58,
+      "end_page": 58
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 3.0245274160115514,
+    "usage": {
+     "input": 17304,
+     "output": 174,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Use the modulo operator %, which gives the remainder, e.g. 7 % 4 is 3.",
+   "sent": [
+    "ch06-p03",
+    "ch18-p01",
+    "ch04-p08",
+    "ch04-p04",
+    "ch18-p03"
+   ],
+   "good_citations": 4,
+   "verdict": {
+    "reason": "The answer gives the key facts (the modulo operator % returns the remainder, with 7 % 4 equal to 3), and its extra detail does not contradict the reference.",
+    "correct": true,
+    "usage": {
+     "input": 515,
+     "output": 130,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py04",
+   "book": "python",
+   "kind": "near_miss",
+   "question": "What's the difference between a list and a tuple?",
+   "passages": [
+    "ch05-p04-c04",
+    "ch05-p05-c01"
+   ],
+   "answer": {
+    "text": "The main difference is mutability. Tuples are immutable, whereas lists are mutable. That means a mutable object can be modified after creation, so you can change a list's elements, but with a tuple, no changes, including appending, can be made after the tuple is created.\n\nThey also look different in code. A list is written with square brackets, while a tuple is similar to a list, but uses parentheses. Strictly speaking, it's the commas that create a tuple, and parentheses are optional but recommended.\n\nThere's a performance difference too. Tuples are immutable and have a fixed size, so tuples use less memory. They are also faster to create and access, which can be noticeable with large amounts of data.\n\nOtherwise, the two have a lot in common. Both are ordered and allow duplicates. A tuple is a good choice when you have values, such as constants, that you want to protect from accidental changes.",
+    "citations": [
+     {
+      "quoted_text": "Tuples are immutable, whereas lists are mutable. ",
+      "chapter_number": "3",
+      "chapter_title": "Objects",
+      "start_page": 91,
+      "end_page": 91
+     },
+     {
+      "quoted_text": "A mutable object can be modified after creation. ",
+      "chapter_number": "3",
+      "chapter_title": "Objects",
+      "start_page": 91,
+      "end_page": 91
+     },
+     {
+      "quoted_text": "No changes, including appending, can be made after the tuple is created. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 374,
+      "end_page": 374
+     },
+     {
+      "quoted_text": "• A tuple is similar to a list, but uses parentheses and cannot be changed once created. ",
+      "chapter_number": "3",
+      "chapter_title": "Objects",
+      "start_page": 92,
+      "end_page": 92
+     },
+     {
+      "quoted_text": "Parentheses are optional but recommended. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 374,
+      "end_page": 374
+     },
+     {
+      "quoted_text": "a. list b. tuple MUTABILITY AND PERFORMANCE Tuples are immutable and have a fixed size, so tuples use less memory. ",
+      "chapter_number": "3",
+      "chapter_title": "Objects",
+      "start_page": 91,
+      "end_page": 91
+     },
+     {
+      "quoted_text": "Overall, tuples are faster to create and access, resulting in better performance that can be noticeable with large amounts of data. ",
+      "chapter_number": "3",
+      "chapter_title": "Objects",
+      "start_page": 91,
+      "end_page": 91
+     },
+     {
+      "quoted_text": "Tuples are ordered and allow duplicates, like lists, but have different mutability. ",
+      "chapter_number": "3",
+      "chapter_title": "Objects",
+      "start_page": 90,
+      "end_page": 91
+     },
+     {
+      "quoted_text": "Using a tuple would protect the constants from accidental changes.",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 374,
+      "end_page": 374
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 5.032808457995998,
+    "usage": {
+     "input": 16787,
+     "output": 453,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Both are ordered sequences that allow duplicates, but a list is mutable (can be changed after creation) and a tuple is immutable. Tuples also use less memory and are faster.",
+   "sent": [
+    "ch05-p04",
+    "ch05-p05",
+    "ch18-p03",
+    "ch05-p01",
+    "ch18-p10"
+   ],
+   "good_citations": 9,
+   "verdict": {
+    "reason": "The answer gives all the key facts (both are ordered and allow duplicates, lists are mutable while tuples are immutable, and tuples use less memory and are faster), and its extra details do not contradict the reference.",
+    "correct": true,
+    "usage": {
+     "input": 722,
+     "output": 126,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py05",
+   "book": "python",
+   "kind": "exact",
+   "question": "What does \\t do in a string?",
+   "passages": [
+    "ch05-p01-c04",
+    "ch05-p05-c01"
+   ],
+   "answer": {
+    "text": "In a string, backslash t is an escape sequence, which uses a backslash to represent a special character within a string. Specifically, it produces a tab character, which is useful for indenting paragraphs or aligning text on multiple lines.",
+    "citations": [
+     {
+      "quoted_text": "\"~\" c. Error Special characters An escape sequence uses a backslash (\\) to represent a special character within a string. ",
+      "chapter_number": "3",
+      "chapter_title": "Objects",
+      "start_page": 79,
+      "end_page": 79
+     },
+     {
+      "quoted_text": "\\t A tab character; useful for indenting paragraphs or aligning text on multiple lines. ",
+      "chapter_number": "3",
+      "chapter_title": "Objects",
+      "start_page": 79,
+      "end_page": 79
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 2.775496959016891,
+    "usage": {
+     "input": 15630,
+     "output": 120,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "It is the escape sequence for a tab character, used to indent or align text.",
+   "sent": [
+    "ch10-p01",
+    "ch05-p01",
+    "ch18-p03",
+    "ch10-p02",
+    "ch05-p05"
+   ],
+   "good_citations": 2,
+   "verdict": {
+    "reason": "The assistant correctly says \\t is an escape sequence that produces a tab character used for indenting or aligning text, matching all key facts in the reference answer without contradiction.",
+    "correct": true,
+    "usage": {
+     "input": 481,
+     "output": 69,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py06",
+   "book": "python",
+   "kind": "exact",
+   "question": "What do ord() and chr() do?",
+   "passages": [
+    "ch05-p01-c02",
+    "ch05-p02-c01",
+    "ch05-p05-c01"
+   ],
+   "answer": {
+    "text": "The built-in ord function converts a character to a code point, which is the unique number Unicode defines for each possible character. For example, calling ord on the letter capital P returns the integer 80.\n\nThe chr function does the reverse: it converts a code point to a character. For example, calling chr on 33 returns a string containing an exclamation mark. The result is always a string of length one.",
+    "citations": [
+     {
+      "quoted_text": "The built-in ord() function converts a character to a code point. ",
+      "chapter_number": "3",
+      "chapter_title": "Objects",
+      "start_page": 77,
+      "end_page": 77
+     },
+     {
+      "quoted_text": "Unicode defines a unique number, called a code point, for each possible character. ",
+      "chapter_number": "3",
+      "chapter_title": "Objects",
+      "start_page": 77,
+      "end_page": 77
+     },
+     {
+      "quoted_text": "Ex: ord(\"P\") returns the integer 80. ",
+      "chapter_number": "3",
+      "chapter_title": "Objects",
+      "start_page": 77,
+      "end_page": 77
+     },
+     {
+      "quoted_text": "Similarly, the built-in chr() function converts a code point to a character. ",
+      "chapter_number": "3",
+      "chapter_title": "Objects",
+      "start_page": 77,
+      "end_page": 77
+     },
+     {
+      "quoted_text": "Ex: chr(33) returns the string \"!\". ",
+      "chapter_number": "3",
+      "chapter_title": "Objects",
+      "start_page": 77,
+      "end_page": 77
+     },
+     {
+      "quoted_text": "The chr() function returns a string of length one. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 374,
+      "end_page": 374
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 3.120365666982252,
+    "usage": {
+     "input": 15910,
+     "output": 237,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "ord() converts a character to its Unicode code point (a number); chr() converts a code point back to a character.",
+   "sent": [
+    "ch05-p05",
+    "ch18-p03",
+    "ch05-p01",
+    "ch04-p07",
+    "ch05-p02"
+   ],
+   "good_citations": 6,
+   "verdict": {
+    "reason": "The answer states that ord() converts a character to its Unicode code point and chr() converts a code point back to a character, matching both key facts, and its examples (ord('P') = 80, chr(33) = '!') are accurate and consistent with the reference.",
+    "correct": true,
+    "usage": {
+     "input": 534,
+     "output": 92,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py07",
+   "book": "python",
+   "kind": "paraphrase",
+   "question": "Can I squeeze an if-else onto one line?",
+   "passages": [
+    "ch06-p06-c01",
+    "ch06-p07-c01"
+   ],
+   "answer": {
+    "text": "Yes. Python lets you do this with a conditional expression, also called a ternary operator, which is a simplified, single-line version of an if-else statement. You write it in this order: expression if true, then the word if, the condition, the word else, and finally the expression if false.\n\nPython checks the condition first. If it's true, the first expression gives the result; otherwise, the last one does.\n\nYou can also assign the result to a variable. For example, to find the larger of two numbers, the book uses max_num = y if x < y else x.\n\nOne thing to watch for is that conditional expressions have the lowest precedence of all Python operations.",
+    "citations": [
+     {
+      "quoted_text": "Conditional expressions A conditional expression (also known as a \"ternary operator\") is a simplified, single-line version of an if-else statement. ",
+      "chapter_number": "4",
+      "chapter_title": "Decisions",
+      "start_page": 118,
+      "end_page": 118
+     },
+     {
+      "quoted_text": "Conditional expression template: expression_if_true if condition else expression_if_false A conditional expression is evaluated by first checking the condition. ",
+      "chapter_number": "4",
+      "chapter_title": "Decisions",
+      "start_page": 118,
+      "end_page": 118
+     },
+     {
+      "quoted_text": "If condition is true, expression_if_true is evaluated, and the result is the resulting value of the conditional expression. Else, expression_if_false is evaluated, and the result is the resulting value of the conditional expression. ",
+      "chapter_number": "4",
+      "chapter_title": "Decisions",
+      "start_page": 118,
+      "end_page": 118
+     },
+     {
+      "quoted_text": "Ex: Finding the max of two numbers can be calculated with max_num = y if x < y else x Note: Conditional expressions have the lowest precedence of all Python operations. ",
+      "chapter_number": "4",
+      "chapter_title": "Decisions",
+      "start_page": 118,
+      "end_page": 118
+     },
+     {
+      "quoted_text": "Ex: Finding the max of two numbers can be calculated with max_num = y if x < y else x Note: Conditional expressions have the lowest precedence of all Python operations. ",
+      "chapter_number": "4",
+      "chapter_title": "Decisions",
+      "start_page": 118,
+      "end_page": 118
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 3.507401083013974,
+    "usage": {
+     "input": 17075,
+     "output": 299,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Yes, with a conditional expression (ternary operator): value_if_true if condition else value_if_false.",
+   "sent": [
+    "ch18-p04",
+    "ch06-p02",
+    "ch06-p06",
+    "ch06-p04",
+    "ch07-p04"
+   ],
+   "good_citations": 5,
+   "verdict": {
+    "reason": "The answer confirms that an if-else can be written on one line as a conditional (ternary) expression and gives the correct order of true value, `if`, condition, `else`, false value, with extra details that don't contradict the reference.",
+    "correct": true,
+    "usage": {
+     "input": 617,
+     "output": 174,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py08",
+   "book": "python",
+   "kind": "spans",
+   "question": "What's the difference between break and continue?",
+   "passages": [
+    "ch07-p03-c04",
+    "ch07-p04-c01",
+    "ch07-p05-c01"
+   ],
+   "answer": {
+    "text": "The difference is whether the loop ends or keeps going. A break statement is used within a for or a while loop to exit the loop once a given condition is triggered. A continue statement skips the remainder of the loop without exiting the loop entirely. After continue runs, the loop expression is evaluated again and the loop carries on from there.\n\nThe book's exercises show the contrast using a check for a space character. With break, looping over \"Hello World\" prints all the characters before the first space and then stops. With continue, looping over \"hi Ali\" skips only the space, which is not printed, and the letters after it still are.\n\nAs for why you would use each, the book says break can improve runtime efficiency when further loop execution is not required, while continue helps with the loop's control and readability.",
+    "citations": [
+     {
+      "quoted_text": "Break A break statement is used within a for or a while loop to allow the program execution to exit the loop once a given condition is triggered. ",
+      "chapter_number": "5",
+      "chapter_title": "Loops",
+      "start_page": 136,
+      "end_page": 136
+     },
+     {
+      "quoted_text": "8 c. 30 Continue A continue statement allows for skipping the execution of the remainder of the loop without exiting the loop entirely. ",
+      "chapter_number": "5",
+      "chapter_title": "Loops",
+      "start_page": 138,
+      "end_page": 138
+     },
+     {
+      "quoted_text": "After the continue statement's execution, the loop expression will be evaluated again and the loop will continue from the loop's expression. ",
+      "chapter_number": "5",
+      "chapter_title": "Loops",
+      "start_page": 138,
+      "end_page": 138
+     },
+     {
+      "quoted_text": "c. The code prints all characters before the first occurrence of a space character in separate lines. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 378,
+      "end_page": 378
+     },
+     {
+      "quoted_text": "If so, the remainder of the loop will be skipped and the space character will not be printed. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 378,
+      "end_page": 378
+     },
+     {
+      "quoted_text": "A break statement can be used to improve runtime efficiency when further loop execution is not required. ",
+      "chapter_number": "5",
+      "chapter_title": "Loops",
+      "start_page": 136,
+      "end_page": 136
+     },
+     {
+      "quoted_text": "A continue statement facilitates the loop's control and readability. ",
+      "chapter_number": "5",
+      "chapter_title": "Loops",
+      "start_page": 138,
+      "end_page": 138
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.2416745419905055,
+    "usage": {
+     "input": 13578,
+     "output": 374,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "break exits the loop entirely; continue skips the rest of the current iteration and carries on with the next one.",
+   "sent": [
+    "ch07-p04",
+    "ch18-p06",
+    "ch07-p01",
+    "ch07-p03",
+    "ch07-p05"
+   ],
+   "good_citations": 7,
+   "verdict": {
+    "reason": "The answer states that break exits the loop and that continue skips the remainder of the current pass without leaving the loop, then re-evaluates the loop expression and carries on, which matches both key facts with no contradicting detail.",
+    "correct": true,
+    "usage": {
+     "input": 652,
+     "output": 168,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py09",
+   "book": "python",
+   "kind": "exact",
+   "question": "Why would you put an else after a for loop?",
+   "passages": [
+    "ch07-p04-c03",
+    "ch07-p05-c01"
+   ],
+   "answer": {
+    "text": "You would put an else after a for loop to tell whether the loop ended normally or was interrupted by a break statement. The else part runs only after the loop has completed without being interrupted by a break.\n\nA typical use is searching a list. The book gives the example of a for loop that goes through a list of numbers to see whether the value 10 is in it. If 10 is found, the program prints \"Found 10!\" and can stop the loop with a break. If 10 is not in the list, the loop ends once every number has been checked, so the else statement runs and prints \"10 is not in the list.\"\n\nThe book also notes an alternative, which is using a Boolean variable to track whether 10 was found. With the loop else, you don't need that extra variable.",
+    "citations": [
+     {
+      "quoted_text": "A loop else is used to identify if the loop is terminated normally or the execution is interrupted by a break statement. ",
+      "chapter_number": "5",
+      "chapter_title": "Loops",
+      "start_page": 140,
+      "end_page": 140
+     },
+     {
+      "quoted_text": "Loop else A loop else statement runs after the loop's execution is completed without being interrupted by a break TRY IT TRY IT statement. ",
+      "chapter_number": "5",
+      "chapter_title": "Loops",
+      "start_page": 139,
+      "end_page": 140
+     },
+     {
+      "quoted_text": "Ex: A for loop that iterates over a list of numbers to find if the value 10 is in the list. ",
+      "chapter_number": "5",
+      "chapter_title": "Loops",
+      "start_page": 140,
+      "end_page": 140
+     },
+     {
+      "quoted_text": "In each iteration, if 10 is observed, the statement \"Found 10!\" is printed and the execution can terminate using a break statement. ",
+      "chapter_number": "5",
+      "chapter_title": "Loops",
+      "start_page": 140,
+      "end_page": 140
+     },
+     {
+      "quoted_text": "If 10 is not in the list, the loop terminates when all integers in the list are evaluated, and hence the else statement will run and print \"10 is not in the list.\" ",
+      "chapter_number": "5",
+      "chapter_title": "Loops",
+      "start_page": 140,
+      "end_page": 140
+     },
+     {
+      "quoted_text": "Alternatively, a Boolean variable can be used to track whether number 10 is found after loop's execution terminates. ",
+      "chapter_number": "5",
+      "chapter_title": "Loops",
+      "start_page": 140,
+      "end_page": 140
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.122491791989887,
+    "usage": {
+     "input": 14390,
+     "output": 347,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "A loop else runs only if the loop finished normally, without being interrupted by break, so it tells you whether the loop was cut short, e.g. whether an item was not found.",
+   "sent": [
+    "ch07-p04",
+    "ch18-p06",
+    "ch07-p05",
+    "ch07-p02",
+    "ch11-p03"
+   ],
+   "good_citations": 6,
+   "verdict": {
+    "reason": "The answer states that the loop else runs only when the loop finishes without a break, so it shows whether the loop was cut short, and illustrates this with the item-not-found search, matching all key facts without contradiction.",
+    "correct": true,
+    "usage": {
+     "input": 664,
+     "output": 123,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py10",
+   "book": "python",
+   "kind": "spans",
+   "question": "Why does my list change outside the function but my string doesn't?",
+   "passages": [
+    "ch08-p03-c05",
+    "ch08-p04-c01",
+    "ch18-p07-c02"
+   ],
+   "answer": {
+    "text": "It comes down to mutability. In Python, a variable is a name that refers to an object stored in memory, and Python uses a pass-by-object-reference system. So if an argument is changed in a function, the changes are kept or lost depending on the object's mutability.\n\nA list is mutable, which means it can be modified after creation, and the function's changes to it then appear outside the function.\n\nA string is immutable, so it cannot be modified after creation. The function must make a local copy to modify, and the local copy's changes don't appear outside the function.\n\nThe book shows this with a temperature conversion function. The list of weekend temperatures is converted to Celsius and stays converted after the function finishes, but the unit string still prints as F, even though the function set it to C.\n\nThe book also advises caution here, because modifying function arguments creates side effects that can make programs difficult to debug and maintain.",
+    "citations": [
+     {
+      "quoted_text": "4 c. 3 d. 6 e. Error Modifying arguments and mutability In Python, a variable is a name that refers to an object stored in memory, aka an object reference, so Python uses a pass-by-object-reference system. ",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 161,
+      "end_page": 161
+     },
+     {
+      "quoted_text": "If an argument is changed in a function, the changes are kept or lost depending on the object's mutability. ",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 161,
+      "end_page": 161
+     },
+     {
+      "quoted_text": "(Hint: A list is mutable. ",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 162,
+      "end_page": 162
+     },
+     {
+      "quoted_text": "A mutable object can be modified after creation. A function's changes to the object then appear outside the function. ",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 161,
+      "end_page": 161
+     },
+     {
+      "quoted_text": "A string is immutable.) ",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 162,
+      "end_page": 162
+     },
+     {
+      "quoted_text": "An immutable object cannot be modified after creation. So a function must make a local copy to modify, and the local copy's changes don't appear outside the function.",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 161,
+      "end_page": 161
+     },
+     {
+      "quoted_text": "def convert_temps(temps, unit): if unit == \"F\": for i in range(len(temps)): temps[i] = (temps[i]-32) * 5/9 unit = \"C\" else: for i in range(len(temps)): temps[i] = (temps[i]*9/5) + 32 unit = \"F\" # Weekend temperatures in Fahrenheit. wknd_temps = [49.0, 51.0, 44.0] deg_sign = u\"\\N{DEGREE SIGN}\" # Unicode metric = \"F\" # Convert from Fahrenheit to Celsius. convert_temps(wknd_temps, metric) for temp in wknd_temps: print(f\"{temp:.2f}{deg_sign}{metric}\", end=\" \") The output is 9.44°F 10.56°F 6.67°F. ",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 161,
+      "end_page": 162
+     },
+     {
+      "quoted_text": "Programmers should be cautious of modifying function arguments as these side effects can make programs difficult to debug and maintain. ",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 161,
+      "end_page": 161
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.321376665990101,
+    "usage": {
+     "input": 17557,
+     "output": 447,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Lists are mutable, so the function modifies the same object the caller has. Strings are immutable, so the function can only make a local copy and the change is not seen outside.",
+   "sent": [
+    "ch08-p03",
+    "ch08-p04",
+    "ch11-p03",
+    "ch18-p09",
+    "ch05-p04"
+   ],
+   "good_citations": 8,
+   "verdict": {
+    "reason": "The answer states that lists are mutable so the function's changes to the passed object (via pass-by-object-reference) appear outside, and that strings are immutable so only a local copy is changed and the caller doesn't see it, matching the reference with no contradicting detail.",
+    "correct": true,
+    "usage": {
+     "input": 715,
+     "output": 216,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py11",
+   "book": "python",
+   "kind": "paraphrase",
+   "question": "How can a function change a variable that was made outside it?",
+   "passages": [
+    "ch08-p03-c01"
+   ],
+   "answer": {
+    "text": "There are two ways, depending on what you mean by change.\n\nTo edit a global variable, meaning one created outside any function, the variable must be declared with the global keyword inside the function. Without that, Python treats a variable edited within the function as a local variable, so the outside variable is not updated.\n\nThe other way is to pass the value in as an argument. In that case, whether the changes are kept or lost depends on the object's mutability. If the object is mutable, such as a list, the function's changes to it appear outside the function. If it is immutable, such as a string, the function must make a local copy to modify, and the copy's changes don't appear outside.\n\nThe book does urge care with both approaches. It says that restricting global variable use makes a program easier to debug, maintain, and update, and it warns that modifying function arguments can cause side effects that make programs difficult to debug and maintain.",
+    "citations": [
+     {
+      "quoted_text": "To edit a global variable inside a function, the variable must be declared with the global keyword. ",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 156,
+      "end_page": 156
+     },
+     {
+      "quoted_text": "A function treats a variable edited within the function as a local variable unless told otherwise. ",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 156,
+      "end_page": 156
+     },
+     {
+      "quoted_text": "If an argument is changed in a function, the changes are kept or lost depending on the object's mutability. ",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 161,
+      "end_page": 161
+     },
+     {
+      "quoted_text": "A function's changes to the object then appear outside the function. ",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 161,
+      "end_page": 161
+     },
+     {
+      "quoted_text": "So a function must make a local copy to modify, and the local copy's changes don't appear outside the function.",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 161,
+      "end_page": 161
+     },
+     {
+      "quoted_text": "Limiting a variable's scope to only what's necessary and restricting global variable use make a program easier to debug, maintain, and update. ",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 158,
+      "end_page": 158
+     },
+     {
+      "quoted_text": "Programmers should be cautious of modifying function arguments as these side effects can make programs difficult to debug and maintain. ",
+      "chapter_number": "6",
+      "chapter_title": "Functions",
+      "start_page": 161,
+      "end_page": 161
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.1963923330185935,
+    "usage": {
+     "input": 17974,
+     "output": 408,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Declare the variable with the global keyword inside the function; otherwise it is treated as local.",
+   "sent": [
+    "ch08-p03",
+    "ch18-p07",
+    "ch08-p04",
+    "ch08-p05",
+    "ch08-p02"
+   ],
+   "good_citations": 7,
+   "verdict": {
+    "reason": "The answer states that the outside variable must be declared with the global keyword inside the function and is otherwise treated as local, and its extra detail about passing mutable or immutable arguments does not contradict this.",
+    "correct": true,
+    "usage": {
+     "input": 687,
+     "output": 150,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py12",
+   "book": "python",
+   "kind": "paraphrase",
+   "question": "How do I stop the code in my file from running when another file imports it?",
+   "passages": [
+    "ch09-p02-c04",
+    "ch09-p03-c01",
+    "ch09-p05-c03"
+   ],
+   "answer": {
+    "text": "Put that code under an if statement at the end of your file that reads: if, double underscore name double underscore, equals equals, then double underscore main double underscore in quotation marks. That condition is true when the module is run as a program and false when the module is imported.\n\nThis is needed because when a module is imported, all of its code is run from top to bottom. The unintended code is generally at the top level, outside of function definitions. So keep your function definitions where they are, and add the if statement at the end, with all of your test code moved under it.",
+    "citations": [
+     {
+      "quoted_text": "This statement is true when the module is run as a program and false when the module is imported. ",
+      "chapter_number": "7",
+      "chapter_title": "Modules",
+      "start_page": 182,
+      "end_page": 182
+     },
+     {
+      "quoted_text": "When importing a module, all code in the module is run from top to bottom. ",
+      "chapter_number": "7",
+      "chapter_title": "Modules",
+      "start_page": 181,
+      "end_page": 181
+     },
+     {
+      "quoted_text": "The unintended code is generally at the top level, outside of function definitions. ",
+      "chapter_number": "7",
+      "chapter_title": "Modules",
+      "start_page": 181,
+      "end_page": 181
+     },
+     {
+      "quoted_text": "Add if __name__ == \"__main__\" at the end. ",
+      "chapter_number": "7",
+      "chapter_title": "Modules",
+      "start_page": 184,
+      "end_page": 184
+     },
+     {
+      "quoted_text": "Move all test code under that if statement. ",
+      "chapter_number": "7",
+      "chapter_title": "Modules",
+      "start_page": 184,
+      "end_page": 184
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 3.623395167000126,
+    "usage": {
+     "input": 16782,
+     "output": 246,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Put it under if __name__ == \"__main__\":, which is true when the file is run as a program and false when it is imported.",
+   "sent": [
+    "ch09-p05",
+    "ch09-p03",
+    "ch18-p07",
+    "ch09-p02",
+    "ch16-p02"
+   ],
+   "good_citations": 5,
+   "verdict": {
+    "reason": "The answer spells out the condition `if __name__ == \"__main__\"` in words, says to move the code under it, and correctly states that it is true when run as a program and false when imported, with extra detail that does not contradict the reference.",
+    "correct": true,
+    "usage": {
+     "input": 588,
+     "output": 191,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py13",
+   "book": "python",
+   "kind": "near_miss",
+   "question": "When should I use find() instead of index() on a string?",
+   "passages": [
+    "ch10-p03-c01",
+    "ch10-p05-c04"
+   ],
+   "answer": {
+    "text": "The book doesn't give an explicit rule for choosing between them, but it does explain the one difference that matters. Both methods return the index of the first occurrence of a substring in a given string. They differ when the substring is missing. With find(), if the substring does not exist in the given string, the value of -1 is returned. The index() method, on the other hand, assumes that the substring exists in the given string; otherwise, it throws a ValueError.\n\nSo it follows that find() is the better fit when the substring might not be there and you would rather check for negative one than deal with an error. For example, searching for \"c\" in \"banana\" with find() returns -1, while calling index() with a substring that isn't there returns a ValueError.",
+    "citations": [
+     {
+      "quoted_text": "0 c. ValueError index() The index() method performs similarly to the find() method in which the method returns the index of the first occurrence of a substring in a given string. ",
+      "chapter_number": "8",
+      "chapter_title": "Strings",
+      "start_page": 206,
+      "end_page": 206
+     },
+     {
+      "quoted_text": "If the substring does not exist in the given string, the value of -1 is returned. ",
+      "chapter_number": "8",
+      "chapter_title": "Strings",
+      "start_page": 206,
+      "end_page": 206
+     },
+     {
+      "quoted_text": "The index() method assumes that the substring exists in the given string; otherwise, throws a ValueError. ",
+      "chapter_number": "8",
+      "chapter_title": "Strings",
+      "start_page": 206,
+      "end_page": 206
+     },
+     {
+      "quoted_text": "Since \"c\" is not a substring in \"banana\" , the find() method returns -1. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 383,
+      "end_page": 383
+     },
+     {
+      "quoted_text": "c. Substring \"ooo\" does not exist in the string \"ooo\" and hence the index() method returns a ValueError. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 383,
+      "end_page": 383
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 3.985691042005783,
+    "usage": {
+     "input": 17473,
+     "output": 320,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Both return the index of the first occurrence, but find() returns -1 when the substring is missing while index() raises a ValueError. So use find() when the text might not be there.",
+   "sent": [
+    "ch10-p02",
+    "ch10-p01",
+    "ch18-p09",
+    "ch16-p04",
+    "ch10-p03"
+   ],
+   "good_citations": 5,
+   "verdict": {
+    "reason": "The answer states that both methods return the first occurrence's index, that find() returns -1 while index() raises ValueError when the substring is missing, and that find() is better when the substring might be absent; its remark that the book gives no explicit rule does not claim the question is uncovered.",
+    "correct": true,
+    "usage": {
+     "input": 660,
+     "output": 99,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py14",
+   "book": "python",
+   "kind": "paraphrase",
+   "question": "When I cut out part of a string, is the character at the end position included?",
+   "passages": [
+    "ch10-p02-c01"
+   ],
+   "answer": {
+    "text": "No, the character at the end position is not included. When you slice a string from index a to index b, you get the characters starting from a, inclusive, up to b, exclusive. For example, slicing from 2 to 4 gives only the third and fourth characters, which are at indexes 2 and 3. In the string \"Hello world\", that gives \"ll\". If you want to go all the way to the end of the string, you can leave the end position out, because it then defaults to the length of the string.",
+    "citations": [
+     {
+      "quoted_text": "When [a:b] is used with the name of a string variable, a sequence of characters starting from index a (inclusive) up to index b (exclusive) is returned. ",
+      "chapter_number": "8",
+      "chapter_title": "Strings",
+      "start_page": 200,
+      "end_page": 200
+     },
+     {
+      "quoted_text": "b. a_string[2:4] is a slice including the third and fourth characters, which is \"ll\" . ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 382,
+      "end_page": 382
+     },
+     {
+      "quoted_text": "b. a_string[2:4] is a slice including the third and fourth characters, which is \"ll\" . ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 382,
+      "end_page": 382
+     },
+     {
+      "quoted_text": "If a or b are not provided, the default values are 0 and len(string), respectively. ",
+      "chapter_number": "8",
+      "chapter_title": "Strings",
+      "start_page": 200,
+      "end_page": 200
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 3.3258141249825712,
+    "usage": {
+     "input": 19429,
+     "output": 228,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "No. s[a:b] goes from index a (inclusive) up to index b (exclusive).",
+   "sent": [
+    "ch18-p08",
+    "ch10-p01",
+    "ch10-p02",
+    "ch18-p03",
+    "ch18-p01"
+   ],
+   "good_citations": 4,
+   "verdict": {
+    "reason": "The answer states that the end position is excluded and that slicing runs from a (inclusive) up to b (exclusive), matching the reference, and its extra example and note on omitting the end are accurate and consistent.",
+    "correct": true,
+    "usage": {
+     "input": 568,
+     "output": 118,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py15",
+   "book": "python",
+   "kind": "paraphrase",
+   "question": "How do I look something up in a dictionary without an error if it isn't there?",
+   "passages": [
+    "ch12-p01-c05",
+    "ch12-p02-c01",
+    "ch18-p10-c03"
+   ],
+   "answer": {
+    "text": "Use the get method. You call get with the key as an argument to access the value associated with that key. If the key is not found, it returns None by default, or a default value that you give as the second argument. This is different from square bracket notation, where a missing key causes an exception to be thrown.\n\nKeep in mind that a key has to match exactly, so \"Apple\" with a capital A is not the same as \"apple\" in lowercase.",
+    "citations": [
+     {
+      "quoted_text": "• get() method: The get() method is called with the key as an argument to access the value associated with that key. ",
+      "chapter_number": "10",
+      "chapter_title": "Dictionaries",
+      "start_page": 240,
+      "end_page": 240
+     },
+     {
+      "quoted_text": "If the key is not found, the method returns None by default, or a default value specified as the second argument.",
+      "chapter_number": "10",
+      "chapter_title": "Dictionaries",
+      "start_page": 240,
+      "end_page": 240
+     },
+     {
+      "quoted_text": "If the key is not found, an exception will be thrown. ",
+      "chapter_number": "10",
+      "chapter_title": "Dictionaries",
+      "start_page": 240,
+      "end_page": 240
+     },
+     {
+      "quoted_text": "TRY IT Access multimedia content (http://openstax.org/books/introduction-python-programming/pages/ 14-5-raising-exceptions) Looking up keys When looking up a value in a dictionary, a key has to match exactly. ",
+      "chapter_number": "14",
+      "chapter_title": "Files",
+      "start_page": 336,
+      "end_page": 337
+     },
+     {
+      "quoted_text": "Ex: Given fruit = {\"apple\": 1, \"banana\": 2}, the expression fruit[\"Apple\"] raises a KeyError because \"Apple\" is not the same as \"apple\". ",
+      "chapter_number": "14",
+      "chapter_title": "Files",
+      "start_page": 337,
+      "end_page": 337
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 2.8278314170020167,
+    "usage": {
+     "input": 17507,
+     "output": 229,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Use the get() method, which returns None, or a default passed as the second argument, when the key is missing.",
+   "sent": [
+    "ch16-p05",
+    "ch12-p01",
+    "ch18-p10",
+    "ch06-p02",
+    "ch04-p02"
+   ],
+   "good_citations": 5,
+   "verdict": {
+    "reason": "The answer says to use the get method, which returns None when the key is missing or a default supplied as the second argument, matching all the key facts of the reference without contradiction.",
+    "correct": true,
+    "usage": {
+     "input": 554,
+     "output": 64,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py16",
+   "book": "python",
+   "kind": "near_miss",
+   "question": "What's the difference between a class attribute and an instance attribute?",
+   "passages": [
+    "ch13-p02-c01"
+   ],
+   "answer": {
+    "text": "An instance attribute is a variable that is unique to each instance of a class, and you access it using the instance name, a dot, and then the attribute name. A class attribute belongs to the class itself and is shared by all of its instances. You access it using the class name, a dot, and then the attribute name.\n\nThe book's coffee order example shows the difference in practice. Changing the cup size on order one does not affect the cup size on order three, because cup size is an instance attribute. But the location is a class attribute shared by all the orders, so changing it affects every instance.\n\nThe book also advises that programmers should avoid using the same name for class attributes and instance attributes, to prevent confusion.",
+    "citations": [
+     {
+      "quoted_text": "An instance attribute is a variable that is unique to each instance of a class and is accessed using the format instance_name.attribute_name. ",
+      "chapter_number": "11",
+      "chapter_title": "Classes",
+      "start_page": 262,
+      "end_page": 262
+     },
+     {
+      "quoted_text": "Another type of attribute, a class attribute, belongs to the class and is shared by all class instances. ",
+      "chapter_number": "11",
+      "chapter_title": "Classes",
+      "start_page": 262,
+      "end_page": 262
+     },
+     {
+      "quoted_text": "Class attributes are accessed using the format class_name.attribute_name. ",
+      "chapter_number": "11",
+      "chapter_title": "Classes",
+      "start_page": 262,
+      "end_page": 262
+     },
+     {
+      "quoted_text": "Changing order_1.cup_size does not affect order_3.cup_size. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 386,
+      "end_page": 386
+     },
+     {
+      "quoted_text": "a. order_1, order_2, and order_3 all share the class attribute CoffeeOrder.loc. Changing loc affects all instances, so Caffeine Cafe is printed as the location. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 386,
+      "end_page": 386
+     },
+     {
+      "quoted_text": "Though possible, programmers should avoid using the same name for class attributes and instance attributes to avoid confusion. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 386,
+      "end_page": 386
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 3.7493319170025643,
+    "usage": {
+     "input": 19000,
+     "output": 332,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "An instance attribute is unique to each instance; a class attribute belongs to the class and is shared by all its instances.",
+   "sent": [
+    "ch13-p02",
+    "ch18-p11",
+    "ch18-p13",
+    "ch13-p01",
+    "ch15-p01"
+   ],
+   "good_citations": 6,
+   "verdict": {
+    "reason": "The answer states both key facts, that an instance attribute is unique to each instance and that a class attribute belongs to the class and is shared by all its instances, and the extra details do not contradict the reference.",
+    "correct": true,
+    "usage": {
+     "input": 638,
+     "output": 75,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py17",
+   "book": "python",
+   "kind": "paraphrase",
+   "question": "What goes wrong if a function that calls itself never has a stopping point?",
+   "passages": [
+    "ch14-p01-c04"
+   ],
+   "answer": {
+    "text": "The book calls that stopping point the base case, which is a value for which the solution is already known. The base case is what stops the recursion. Without one, the algorithm may result in an infinite computation. In other words, the function keeps calling itself because there is no place for the recursion to end.",
+    "citations": [
+     {
+      "quoted_text": "Ex: In the recursive function factorial(), the initial parameter is an integer n. In the function's recursive case, the argument passed to factorial() is n - 1, which is smaller than n. A value of n for which the solution is known is called the base case. ",
+      "chapter_number": "12",
+      "chapter_title": "Recursion",
+      "start_page": 283,
+      "end_page": 283
+     },
+     {
+      "quoted_text": "The base case stops the recursion. ",
+      "chapter_number": "12",
+      "chapter_title": "Recursion",
+      "start_page": 283,
+      "end_page": 283
+     },
+     {
+      "quoted_text": "A recursive algorithm must include a base case; otherwise, the algorithm may result in an infinite computation. ",
+      "chapter_number": "12",
+      "chapter_title": "Recursion",
+      "start_page": 283,
+      "end_page": 283
+     },
+     {
+      "quoted_text": "c. There is a missing base case, so there is no place for the recursion to end. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 388,
+      "end_page": 388
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 2.8493517500173766,
+    "usage": {
+     "input": 17513,
+     "output": 170,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Without a base case to stop the recursion, it may run for ever (an infinite computation).",
+   "sent": [
+    "ch08-p02",
+    "ch08-p03",
+    "ch08-p01",
+    "ch14-p01",
+    "ch18-p12"
+   ],
+   "good_citations": 4,
+   "verdict": {
+    "reason": "The answer states that without a base case the function keeps calling itself and may result in an infinite computation, which matches the reference, and the extra detail about the base case does not contradict it.",
+    "correct": true,
+    "usage": {
+     "input": 511,
+     "output": 74,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py18",
+   "book": "python",
+   "kind": "exact",
+   "question": "What is the diamond problem?",
+   "passages": [
+    "ch15-p04-c01"
+   ],
+   "answer": {
+    "text": "The diamond problem occurs when a class inherits from multiple classes that share a common superclass. For example, Dessert and BakedGood both inherit from Food, and ApplePie inherits from both Dessert and BakedGood. The trouble is that if both Dessert and BakedGood override a Food method, it is ambiguous which version ApplePie inherits. For that reason, the book says diamond shaped inheritance should be avoided, and it notes that mixin classes can remove the problem.",
+    "citations": [
+     {
+      "quoted_text": "The diamond problem occurs when a class inherits from multiple classes that share a common superclass. ",
+      "chapter_number": "13",
+      "chapter_title": "Inheritance",
+      "start_page": 313,
+      "end_page": 313
+     },
+     {
+      "quoted_text": "Ex: Dessert and BakedGood both inherit from Food, and ApplePie inherits from Dessert and BakedGood. ",
+      "chapter_number": "13",
+      "chapter_title": "Inheritance",
+      "start_page": 313,
+      "end_page": 313
+     },
+     {
+      "quoted_text": "If both Dessert and BakedGood override a Food method, the overridden Food method that ApplePie inherits is ambiguous. ",
+      "chapter_number": "13",
+      "chapter_title": "Inheritance",
+      "start_page": 313,
+      "end_page": 313
+     },
+     {
+      "quoted_text": "Thus, diamond shaped inheritance should be avoided. ",
+      "chapter_number": "13",
+      "chapter_title": "Inheritance",
+      "start_page": 313,
+      "end_page": 313
+     },
+     {
+      "quoted_text": "Mixin classes promote modularity and can remove the diamond problem. ",
+      "chapter_number": "13",
+      "chapter_title": "Inheritance",
+      "start_page": 313,
+      "end_page": 313
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 3.1572274999925867,
+    "usage": {
+     "input": 15497,
+     "output": 261,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "In multiple inheritance, a class inherits from several classes that share a common superclass; if both override a method, it is ambiguous which version is inherited.",
+   "sent": [
+    "ch15-p04",
+    "ch18-p12",
+    "ch15-p03",
+    "ch14-p04",
+    "ch14-p01"
+   ],
+   "good_citations": 5,
+   "verdict": {
+    "reason": "The answer states all the key facts of the reference (multiple inheritance from classes sharing a common superclass, with ambiguity over which overridden method is inherited), and its extra details about the example, avoidance advice and mixins do not contradict it.",
+    "correct": true,
+    "usage": {
+     "input": 589,
+     "output": 91,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py19",
+   "book": "python",
+   "kind": "paraphrase",
+   "question": "Will opening a file with 'w' wipe what's already in it?",
+   "passages": [
+    "ch16-p01-c05",
+    "ch18-p13-c04"
+   ],
+   "answer": {
+    "text": "Yes. Opening a file with 'w' puts it in write mode, and if the file already exists, its contents are overwritten. If the file doesn't exist, it gets created.\n\nIf you want to keep what's there and add to it, use 'a' for append mode instead, which adds information to the end of the existing file.",
+    "citations": [
+     {
+      "quoted_text": "If the file already exists, the contents of the file are overwritten.",
+      "chapter_number": "14",
+      "chapter_title": "Files",
+      "start_page": 323,
+      "end_page": 323
+     },
+     {
+      "quoted_text": "If the file does not exist, then the file is created. ",
+      "chapter_number": "14",
+      "chapter_title": "Files",
+      "start_page": 323,
+      "end_page": 323
+     },
+     {
+      "quoted_text": "fileobj = open(\"output.txt\", 'w') 'a' Append mode: Open the specified file for appending, which means adding information to the end of the existing file. ",
+      "chapter_number": "14",
+      "chapter_title": "Files",
+      "start_page": 323,
+      "end_page": 323
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 2.4715665420226287,
+    "usage": {
+     "input": 16941,
+     "output": 162,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Yes. Write mode overwrites the contents of an existing file (and creates the file if it does not exist). Append mode 'a' keeps them.",
+   "sent": [
+    "ch16-p02",
+    "ch16-p01",
+    "ch18-p13",
+    "ch16-p05",
+    "ch16-p03"
+   ],
+   "good_citations": 3,
+   "verdict": {
+    "reason": "The answer gives all the key facts of the reference: 'w' overwrites an existing file's contents, creates the file if it doesn't exist, and 'a' keeps the contents by appending, with nothing contradicting.",
+    "correct": true,
+    "usage": {
+     "input": 539,
+     "output": 83,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py20",
+   "book": "python",
+   "kind": "paraphrase",
+   "question": "How do I keep my program going when something fails, like a file that isn't there?",
+   "passages": [
+    "ch16-p03-c05",
+    "ch16-p04-c01",
+    "ch16-p05-c03"
+   ],
+   "answer": {
+    "text": "Use a try statement with an except clause. Programs can be designed to handle exceptions, rather than terminate. The try statement runs code that might raise an exception, and the except clause runs code in response to it.\n\nFor a missing file, put the call to open inside the try block, then follow it with an except clause for FileNotFoundError that prints a message such as \"File not found.\" In the book's example, if the filename does not exist, a FileNotFoundError is raised, and the program jumps to the except clause and continues to run.\n\nMake sure the except clause names the right error type. In one exercise, the program crashes because its except clause does not handle the ValueError that occurs. If you don't specify an error type, then any error type is handled.\n\nIf you want to give the user another chance, one of the book's exercises suggests printing an error message when the file is not found, and continuing to prompt for a filename until the file is found.",
+    "citations": [
+     {
+      "quoted_text": "Try and except Programs can be designed to handle exceptions, rather than terminate. ",
+      "chapter_number": "14",
+      "chapter_title": "Files",
+      "start_page": 332,
+      "end_page": 332
+     },
+     {
+      "quoted_text": "A try statement runs code that might raise an exception. An except clause runs code in response to the exception.",
+      "chapter_number": "14",
+      "chapter_title": "Files",
+      "start_page": 332,
+      "end_page": 332
+     },
+     {
+      "quoted_text": "If the filename does not exist, a FileNotFoundError is raised on line 3. The program then jumps to the except clause on line 7 and continues to run. ",
+      "chapter_number": "14",
+      "chapter_title": "Files",
+      "start_page": 332,
+      "end_page": 332
+     },
+     {
+      "quoted_text": "c. The program crashes and displays this error because the except clause does not handle ValueError. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 391,
+      "end_page": 391
+     },
+     {
+      "quoted_text": "If an except clause does not specify a specific error type, then any error type is handled. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 391,
+      "end_page": 391
+     },
+     {
+      "quoted_text": "Your program should output an error message if the file is not found, and keep prompting the user to input a filename until the file is found: ... ",
+      "chapter_number": "14",
+      "chapter_title": "Files",
+      "start_page": 334,
+      "end_page": 334
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.394045875000302,
+    "usage": {
+     "input": 16512,
+     "output": 400,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Put the risky code in a try statement and handle the exception in an except clause, e.g. except FileNotFoundError.",
+   "sent": [
+    "ch16-p03",
+    "ch03-p05",
+    "ch16-p04",
+    "ch18-p14",
+    "ch16-p05"
+   ],
+   "good_citations": 6,
+   "verdict": {
+    "reason": "The answer gives the key facts of using a try statement with an except clause, naming FileNotFoundError for a missing file, and its extra detail does not contradict the reference.",
+    "correct": true,
+    "usage": {
+     "input": 709,
+     "output": 109,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py21",
+   "book": "python",
+   "kind": "spans",
+   "question": "What's the difference between loc and iloc?",
+   "passages": [
+    "ch17-p04-c01",
+    "ch17-p04-c02",
+    "ch17-p06-c04"
+   ],
+   "answer": {
+    "text": "Both are ways of selecting data from a Pandas DataFrame, and the difference is in how you refer to the rows and columns. With loc, you access data using row and column labels, while with iloc, you access data using integer-based indexes.\n\nSo with loc you give a row label and a column label, and you get back the data where the two intersect. With iloc you give a row index and a column index, and you get back the data at that position.\n\nThe book's exercises show this in practice. In one sample DataFrame, using loc with row label 2 and column label A gives the value c. In the same DataFrame, using iloc with zero and zero gives the element in the first row and first column, which is a.",
+    "citations": [
+     {
+      "quoted_text": "In Pandas, two types of indexing methods exist: • Label-based indexing using loc[]: loc[] allows you to access data in a DataFrame using row/column labels. ",
+      "chapter_number": "15",
+      "chapter_title": "Data Science",
+      "start_page": 354,
+      "end_page": 354
+     },
+     {
+      "quoted_text": "• Integer-based indexing using iloc[]: iloc[] allows you to access data in a DataFrame using integer-based indexes. ",
+      "chapter_number": "15",
+      "chapter_title": "Data Science",
+      "start_page": 354,
+      "end_page": 354
+     },
+     {
+      "quoted_text": "Ex: df.loc[row_label, column_label] returns specific data at the intersection of row_label and column_label. ",
+      "chapter_number": "15",
+      "chapter_title": "Data Science",
+      "start_page": 354,
+      "end_page": 354
+     },
+     {
+      "quoted_text": "Ex: df.iloc[row_index, column_index] returns specific data at the index row_index and column_index. ",
+      "chapter_number": "15",
+      "chapter_title": "Data Science",
+      "start_page": 354,
+      "end_page": 354
+     },
+     {
+      "quoted_text": "The element at row label 2 and column label A is c. 4 . ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 393,
+      "end_page": 393
+     },
+     {
+      "quoted_text": "The element in the first row and the first column is a. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 392,
+      "end_page": 392
+     },
+     {
+      "quoted_text": "What is the output of print(df.iloc[0, 0])? ",
+      "chapter_number": "15",
+      "chapter_title": "Data Science",
+      "start_page": 354,
+      "end_page": 354
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.009999749978306,
+    "usage": {
+     "input": 17923,
+     "output": 330,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "loc[] selects data in a DataFrame by row and column labels; iloc[] selects by integer position.",
+   "sent": [
+    "ch18-p14",
+    "ch17-p04",
+    "ch17-p06",
+    "ch18-p11",
+    "ch13-p02"
+   ],
+   "good_citations": 7,
+   "verdict": {
+    "reason": "The answer states both key facts, that loc selects DataFrame data by row and column labels and iloc selects by integer position, and its added examples do not contradict the reference.",
+    "correct": true,
+    "usage": {
+     "input": 626,
+     "output": 120,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py22",
+   "book": "python",
+   "kind": "paraphrase",
+   "question": "My table of data has blanks in it. How do I deal with them?",
+   "passages": [
+    "ch17-p04-c04",
+    "ch17-p05-c01",
+    "ch17-p06-c05"
+   ],
+   "answer": {
+    "text": "The book treats blanks as missing, or Null, values, and it gives you three Pandas functions for handling them, assuming your table is a DataFrame.\n\nFirst, find them. The isnull function identifies Null entries in a DataFrame. It gives back a table of the same dimensions, with True wherever a value is missing.\n\nThen you can either remove them or fill them in. To remove them, use dropna, which removes all rows containing a Null value. To fill them in, use fillna, which replaces Null values with a substitute value you provide. For example, you can replace the Null values with the average of their column.\n\nBefore you choose, the book suggests thinking about why the data are missing, whose data are missing, and whether the dataset is still a representative sample of the population you're studying.",
+    "citations": [
+     {
+      "quoted_text": "• isnull(): The isnull() function can be used to identify Null entries in a DataFrame. ",
+      "chapter_number": "15",
+      "chapter_title": "Data Science",
+      "start_page": 356,
+      "end_page": 356
+     },
+     {
+      "quoted_text": "The return value of the function is a Boolean DataFrame, with the same dimensions as the original DataFrame with True values where missing values exist. ",
+      "chapter_number": "15",
+      "chapter_title": "Data Science",
+      "start_page": 356,
+      "end_page": 356
+     },
+     {
+      "quoted_text": "dropna() Removes all rows containing a Null value.",
+      "chapter_number": "15",
+      "chapter_title": "Data Science",
+      "start_page": 368,
+      "end_page": 368
+     },
+     {
+      "quoted_text": "• fillna(): The fillna() function can be used to replace Null values with a provided substitute value. ",
+      "chapter_number": "15",
+      "chapter_title": "Data Science",
+      "start_page": 356,
+      "end_page": 356
+     },
+     {
+      "quoted_text": "Ex: df.fillna(df.mean()) replaces all Null values with the average value of the specific column. ",
+      "chapter_number": "15",
+      "chapter_title": "Data Science",
+      "start_page": 356,
+      "end_page": 356
+     },
+     {
+      "quoted_text": "They might consider answering questions such as \"Why are the data missing?\", \"Whose data are missing?\", and \"Considering the missing data, is the dataset still a representative sample of the population under study?\". ",
+      "chapter_number": "15",
+      "chapter_title": "Data Science",
+      "start_page": 356,
+      "end_page": 356
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.478000583010726,
+    "usage": {
+     "input": 16755,
+     "output": 366,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "In Pandas, isnull() finds missing values, dropna() removes rows that contain them and fillna() replaces them with a given value such as the mean.",
+   "sent": [
+    "ch17-p04",
+    "ch17-p06",
+    "ch05-p04",
+    "ch03-p05",
+    "ch17-p05"
+   ],
+   "good_citations": 6,
+   "verdict": {
+    "reason": "The answer gives all the key facts of the reference, namely that in Pandas isnull() finds missing values, dropna() removes rows containing them, and fillna() replaces them with a provided value such as the column average, and its extra advice contradicts nothing.",
+    "correct": true,
+    "usage": {
+     "input": 679,
+     "output": 94,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py23",
+   "book": "python",
+   "kind": "not_covered",
+   "question": "How do I write a decorator?",
+   "passages": [],
+   "answer": {
+    "text": "The passages provided from the book do not cover how to write a decorator. They discuss related topics such as defining functions, functions calling other functions, variable scope, and overriding methods in classes, but none of them explain decorators or show how to create one.",
+    "citations": [],
+    "out_of_scope": true,
+    "seconds": 2.1865957499830984,
+    "usage": {
+     "input": 17851,
+     "output": 88,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "",
+   "sent": [
+    "ch09-p03",
+    "ch15-p02",
+    "ch13-p04",
+    "ch08-p02",
+    "ch03-p02"
+   ],
+   "good_citations": 0
+  },
+  {
+   "id": "py24",
+   "book": "python",
+   "kind": "not_covered",
+   "question": "How do I connect my Python program to a database?",
+   "passages": [],
+   "answer": {
+    "text": "The passages provided from this book don't cover how to connect a Python program to a database. They discuss Python libraries and modules in general, including the standard library and the Python Package Index, but none of them explains database connections or names a module for that purpose.",
+    "citations": [],
+    "out_of_scope": true,
+    "seconds": 2.502479459013557,
+    "usage": {
+     "input": 17779,
+     "output": 87,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "",
+   "sent": [
+    "ch03-p01",
+    "ch04-p07",
+    "ch03-p06",
+    "ch09-p04",
+    "ch03-p02"
+   ],
+   "good_citations": 0
+  },
+  {
+   "id": "py25",
+   "book": "python",
+   "kind": "not_covered",
+   "question": "How do I use a lambda function?",
+   "passages": [],
+   "answer": {
+    "text": "The passages provided don't cover lambda functions. They discuss defining functions with the def keyword, along with parameters, arguments, return values, and default values, but they never mention lambda functions or explain how to use them.",
+    "citations": [],
+    "out_of_scope": true,
+    "seconds": 1.992100958013907,
+    "usage": {
+     "input": 16501,
+     "output": 80,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "",
+   "sent": [
+    "ch08-p05",
+    "ch03-p02",
+    "ch08-p03",
+    "ch07-p03",
+    "ch08-p04"
+   ],
+   "good_citations": 0
+  },
+  {
+   "id": "py26",
+   "book": "python",
+   "kind": "not_covered",
+   "question": "How do I set up a virtual environment for my project?",
+   "passages": [],
+   "answer": {
+    "text": "The passages provided from the book don't cover how to set up a virtual environment. They do discuss finding third-party modules through the Python Package Index, and they mention environments such as Jupyter Notebook and Google Colaboratory, but those are places to write and run code, not virtual environments for isolating a project's packages. So I can't give you setup steps from this source.",
+    "citations": [],
+    "out_of_scope": true,
+    "seconds": 2.414106708019972,
+    "usage": {
+     "input": 17402,
+     "output": 126,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "",
+   "sent": [
+    "ch17-p01",
+    "ch17-p06",
+    "ch11-p02",
+    "ch04-p07",
+    "ch09-p04"
+   ],
+   "good_citations": 0
+  },
+  {
+   "id": "py27",
+   "book": "python",
+   "kind": "detail",
+   "question": "Where does the name Python come from?",
+   "passages": [
+    "ch03-p06-c04",
+    "ch18-p02-c01"
+   ],
+   "answer": {
+    "text": "The passages provided do not explain where the name Python comes from. They identify Guido van Rossum as the language's creator and touch on its history and popularity, but they never say why he chose that name.",
+    "citations": [],
+    "out_of_scope": true,
+    "seconds": 2.5816189580073114,
+    "usage": {
+     "input": 16664,
+     "output": 72,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Guido van Rossum named it after the British comedy group Monty Python.",
+   "sent": [
+    "ch03-p07",
+    "ch04-p06",
+    "ch03-p01",
+    "ch04-p07",
+    "ch04-p01"
+   ],
+   "good_citations": 0,
+   "verdict": {
+    "reason": "The assistant says the passages do not explain the name's origin and never mentions Monty Python, so the key fact is missing and it claims the material does not cover the question.",
+    "correct": false,
+    "usage": {
+     "input": 469,
+     "output": 64,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py28",
+   "book": "python",
+   "kind": "detail",
+   "question": "Why does a word starting with a capital come before the others when I sort a list?",
+   "passages": [
+    "ch11-p01-c04"
+   ],
+   "answer": {
+    "text": "When you sort a list of strings, Python uses ASCII values, and uppercase characters come before lowercase characters, which can lead to unexpected results. So any word starting with a capital letter is placed ahead of words starting with a lowercase letter, even if it would come later in the alphabet. The book's example is that a capital \"A\" is ordered before a lowercase \"a\", but so is a capital \"G\", and so \"Gail\" comes before \"apple\".",
+    "citations": [
+     {
+      "quoted_text": "For strings, ASCII values are used and uppercase characters come before lowercase characters, leading to unexpected results. ",
+      "chapter_number": "9",
+      "chapter_title": "Lists",
+      "start_page": 224,
+      "end_page": 224
+     },
+     {
+      "quoted_text": "Ex: \"A\" is ordered before \"a\" in ascending order but so is \"G\"; thus, \"Gail\" comes before \"apple\". ",
+      "chapter_number": "9",
+      "chapter_title": "Lists",
+      "start_page": 224,
+      "end_page": 224
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 2.9144621250161435,
+    "usage": {
+     "input": 15513,
+     "output": 188,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "sort() compares strings by ASCII value, and uppercase letters have lower values than lowercase ones, so they come first.",
+   "sent": [
+    "ch11-p01",
+    "ch18-p09",
+    "ch11-p04",
+    "ch11-p03",
+    "ch03-p05"
+   ],
+   "good_citations": 2,
+   "verdict": {
+    "reason": "The answer gives both key facts, that strings are compared by ASCII values and that uppercase letters rank before lowercase ones (so capitalized words sort first), and its extra details and example are consistent with the reference.",
+    "correct": true,
+    "usage": {
+     "input": 577,
+     "output": 81,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py29",
+   "book": "python",
+   "kind": "detail",
+   "question": "Do I have to add the line breaks myself when I write to a file?",
+   "passages": [
+    "ch16-p02-c01",
+    "ch16-p02-c02",
+    "ch16-p05-c03"
+   ],
+   "answer": {
+    "text": "Yes. The write function does not automatically add a newline character the way the print function does. You have to add it explicitly by including a newline character, which is written as a backslash followed by the letter n, inside your string. The same goes for writing multiple lines at once: a newline is not automatically added at the end of each line.",
+    "citations": [
+     {
+      "quoted_text": "The write() function does not automatically add a newline character as the print() function does. ",
+      "chapter_number": "14",
+      "chapter_title": "Files",
+      "start_page": 323,
+      "end_page": 323
+     },
+     {
+      "quoted_text": "A newline must be added explicitly by adding a newline ('\\n') character. ",
+      "chapter_number": "14",
+      "chapter_title": "Files",
+      "start_page": 323,
+      "end_page": 323
+     },
+     {
+      "quoted_text": "As with write(), a newline is not automatically added at the end of each line. ",
+      "chapter_number": "14",
+      "chapter_title": "Files",
+      "start_page": 338,
+      "end_page": 338
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 2.625625625019893,
+    "usage": {
+     "input": 17381,
+     "output": 160,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Yes. Unlike print(), write() does not add a newline, so you must add \\n yourself.",
+   "sent": [
+    "ch18-p14",
+    "ch16-p05",
+    "ch16-p02",
+    "ch18-p13",
+    "ch16-p01"
+   ],
+   "good_citations": 3,
+   "verdict": {
+    "reason": "The assistant's answer states that you must add the newline yourself because write() does not add one automatically, unlike print(), which matches all the key facts of the reference, and its extra detail about writing multiple lines does not contradict it.",
+    "correct": true,
+    "usage": {
+     "input": 521,
+     "output": 84,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "py30",
+   "book": "python",
+   "kind": "detail",
+   "question": "What happens if I define __init__ twice in the same class?",
+   "passages": [
+    "ch18-p11-c02"
+   ],
+   "answer": {
+    "text": "The second definition overwrites the first, because multiple explicit definitions of __init__ aren't allowed. So only the later version is used when you create instances.\n\nThe book illustrates this with a patient vital signs class, where a second __init__ is added after the first, with patient ID, blood pressure, temperature, heart rate and respiratory rate parameters that have no default values. Since that version requires all parameters, the first two calls, for patient 1 and patient 2, become incorrect. In the book's answer, it is those calls that produce an error, rather than the second definition itself.",
+    "citations": [
+     {
+      "quoted_text": "c. The second definition overwrites the first as multiple explicit definitions of __init__() aren't allowed. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 387,
+      "end_page": 387
+     },
+     {
+      "quoted_text": "Suppose another __init__() definition is added after the first with the header as follows: def __init__(self, p_id, bp, tmp, hr, rr) What is the impact on the program? ",
+      "chapter_number": "11",
+      "chapter_title": "Classes",
+      "start_page": 266,
+      "end_page": 266
+     },
+     {
+      "quoted_text": "__init__() requires all parameters, so the first two __init__() calls for patient_1 and patient_2 are incorrect. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 387,
+      "end_page": 387
+     },
+     {
+      "quoted_text": "c. First two __init__() calls produce an error. ",
+      "chapter_number": "11",
+      "chapter_title": "Classes",
+      "start_page": 266,
+      "end_page": 266
+     },
+     {
+      "quoted_text": "c. The second definition overwrites the first as multiple explicit definitions of __init__() aren't allowed. ",
+      "chapter_number": "",
+      "chapter_title": "Answer Key",
+      "start_page": 387,
+      "end_page": 387
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 3.532733208994614,
+    "usage": {
+     "input": 19122,
+     "output": 267,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Only the last definition counts: it replaces the earlier one, so creating instances with the first one's arguments gives an error.",
+   "sent": [
+    "ch13-p02",
+    "ch18-p11",
+    "ch15-p02",
+    "ch15-p04",
+    "ch18-p13"
+   ],
+   "good_citations": 5,
+   "verdict": {
+    "reason": "The answer states that the later __init__ overwrites the earlier one and is the only one used, and shows through the book's patient example that calls written for the first definition then produce an error, with no extra detail contradicting the reference.",
+    "correct": true,
+    "usage": {
+     "input": 609,
+     "output": 231,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "git01",
+   "book": "git",
+   "kind": "exact",
+   "question": "What does git status -s show?",
+   "passages": [
+    "ch09-p03-c02"
+   ],
+   "answer": {
+    "text": "The provided passages don't explain what git status -s shows. The command appears in a few stashing examples, but the meaning of the -s option and how to read its output are never described. The passages do point to a section called Checking the Status of Your Files as covering both the basic and simplified forms of git status, but the excerpt provided from that section only covers the regular form.",
+    "citations": [],
+    "out_of_scope": true,
+    "seconds": 4.118095458019525,
+    "usage": {
+     "input": 12633,
+     "output": 282,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "A short status: one line per file with two columns, the left for the staging area and the right for the working tree, using codes such as ?? for untracked, A for added and M for modified.",
+   "sent": [
+    "ch09-p04",
+    "ch20-p02",
+    "ch14-p26",
+    "ch14-p06",
+    "ch09-p02"
+   ],
+   "good_citations": 0,
+   "verdict": {
+    "reason": "The assistant says the provided passages don't explain what git status -s shows and gives none of the key facts (short one-line-per-file format, two columns for staging area and working tree, codes like ??, A, M).",
+    "correct": false,
+    "usage": {
+     "input": 544,
+     "output": 78,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "git02",
+   "book": "git",
+   "kind": "near_miss",
+   "question": "What's the difference between merging and rebasing?",
+   "passages": [
+    "ch10-p09-c02",
+    "ch10-p09-c03"
+   ],
+   "answer": {
+    "text": "Merging and rebasing are the two main ways to integrate changes from one branch into another in Git. The difference is in how they combine the work and what the history looks like afterward.\n\nA merge performs a three-way merge between the two latest branch snapshots and their most recent common ancestor, creating a new snapshot and commit. A rebase instead takes all the changes that were committed on one branch and replays them on a different branch. Put simply, rebasing replays changes in the order they were introduced, whereas merging takes the endpoints and merges them together.\n\nThe final snapshot is the same either way, and only the history is different. Rebasing gives you a cleaner one: it looks linear, as though all the work happened in series, even when it originally happened in parallel.\n\nRebasing does carry a risk, because you're abandoning existing commits and creating new ones that are similar but different. So the book's rule is not to rebase commits that exist outside your repository and that people may have based work on.",
+    "citations": [
+     {
+      "quoted_text": "Rebasing In Git, there are two main ways to integrate changes from one branch into another: the merge and the rebase. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 100,
+      "end_page": 100
+     },
+     {
+      "quoted_text": "It performs a three-way merge between the two latest branch snapshots (C3 and C4) and the most recent common ancestor of the two (C2), creating a new snapshot (and commit). ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 100,
+      "end_page": 100
+     },
+     {
+      "quoted_text": "With the rebase command, you can take all the changes that were committed on one branch and replay them on a different branch. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 101,
+      "end_page": 101
+     },
+     {
+      "quoted_text": "Rebasing replays changes from one line of work onto another in the order they were introduced, whereas merging takes the endpoints and merges them together. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 102,
+      "end_page": 102
+     },
+     {
+      "quoted_text": "Note that the snapshot pointed to by the final commit you end up with, whether it’s the last of the rebased commits for a rebase or the final merge commit after a merge, is the same snapshot — it’s only the history that is different. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 102,
+      "end_page": 102
+     },
+     {
+      "quoted_text": "If you examine the log of a rebased branch, it looks like a linear history: it appears that all the work happened in series, even when it originally happened in parallel. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 102,
+      "end_page": 102
+     },
+     {
+      "quoted_text": "When you rebase stuff, you’re abandoning existing commits and creating new ones that are similar but different. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 105,
+      "end_page": 105
+     },
+     {
+      "quoted_text": "Final commit history The Perils of Rebasing Ahh, but the bliss of rebasing isn’t without its drawbacks, which can be summed up in a single line: Do not rebase commits that exist outside your repository and that people may have based work on. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 105,
+      "end_page": 105
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.591449084022315,
+    "usage": {
+     "input": 12613,
+     "output": 462,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Merging combines the endpoints of two branches in a new merge commit; rebasing replays the commits of one branch on top of another. The final content is the same, but rebasing gives a cleaner, linear history.",
+   "sent": [
+    "ch10-p09",
+    "ch20-p05",
+    "ch16-p03",
+    "ch12-p11",
+    "ch10-p10"
+   ],
+   "good_citations": 8,
+   "verdict": {
+    "reason": "The answer states that merging combines the two branch endpoints (with their common ancestor) into a new commit, rebasing replays one branch's commits onto another, the final content is the same, and rebasing yields a cleaner linear history, with extra detail about rebase risks that does not contradict the reference.",
+    "correct": true,
+    "usage": {
+     "input": 756,
+     "output": 120,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "git03",
+   "book": "git",
+   "kind": "paraphrase",
+   "question": "When is it a bad idea to rebase?",
+   "passages": [
+    "ch10-p10-c01",
+    "ch10-p10-c02",
+    "ch10-p11-c01",
+    "ch10-p11-c02",
+    "ch13-p05-c01"
+   ],
+   "answer": {
+    "text": "It's a bad idea to rebase commits that exist outside your repository and that people may have based work on. The reason is that rebasing abandons existing commits and creates new ones that are similar but different. If others have already built on the originals and you push rewritten versions, your collaborators will have to re-merge their work, and things get messy when you try to pull their work back into yours. It can also leave two commits in the log with the same author, date, and message, which is confusing.\n\nOn the other hand, you'll be fine if you only rebase commits that have never left your own computer, or if the commits have been pushed but no one else has based commits on them. The book's simplest rule of thumb is to rebase local changes before pushing to clean up your work, but never rebase anything that you've pushed somewhere.\n\nIf you do find it necessary to rebase shared work, the book advises you to make sure everyone knows to run git pull with the rebase option, to make the pain afterward a little simpler.",
+    "citations": [
+     {
+      "quoted_text": "Final commit history The Perils of Rebasing Ahh, but the bliss of rebasing isn’t without its drawbacks, which can be summed up in a single line: Do not rebase commits that exist outside your repository and that people may have based work on. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 105,
+      "end_page": 105
+     },
+     {
+      "quoted_text": "When you rebase stuff, you’re abandoning existing commits and creating new ones that are similar but different. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 105,
+      "end_page": 105
+     },
+     {
+      "quoted_text": "If you push commits somewhere and others pull them down and base work on them, and then you rewrite those commits with git rebase and push them up again, your collaborators will have to re-merge their work and things will get messy when you try to pull their work back into yours. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 105,
+      "end_page": 105
+     },
+     {
+      "quoted_text": "You merge in the same work again into a new merge commit If you run a git log when your history looks like this, you’ll see two commits that have the same author, date, and message, which will be confusing. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 107,
+      "end_page": 107
+     },
+     {
+      "quoted_text": "If you only ever rebase commits that have never left your own computer, you’ll be just fine. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 108,
+      "end_page": 108
+     },
+     {
+      "quoted_text": "If you rebase commits that have been pushed, but that no one else has based commits from, you’ll also be fine. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 108,
+      "end_page": 108
+     },
+     {
+      "quoted_text": "You can get the best of both worlds: rebase local changes before pushing to clean up your work, but never rebase anything that you’ve pushed somewhere. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 109,
+      "end_page": 109
+     },
+     {
+      "quoted_text": "If you or a partner does find it necessary at some point, make sure everyone knows to run git pull --rebase to try to make the pain after it happens a little bit simpler. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 108,
+      "end_page": 108
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.750082332990132,
+    "usage": {
+     "input": 12291,
+     "output": 458,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "When the commits have already been pushed and other people may have based work on them, because rebasing replaces those commits with new ones.",
+   "sent": [
+    "ch10-p10",
+    "ch14-p12",
+    "ch17-p10",
+    "ch10-p11",
+    "ch16-p03"
+   ],
+   "good_citations": 8,
+   "verdict": {
+    "reason": "The answer states that rebasing is bad for commits shared outside your repository that others may have built on, and explains that rebasing abandons those commits and creates new, different ones, which matches the reference with no contradictory detail.",
+    "correct": true,
+    "usage": {
+     "input": 723,
+     "output": 146,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "git04",
+   "book": "git",
+   "kind": "paraphrase",
+   "question": "I made a typo in my last commit message. How do I fix it?",
+   "passages": [
+    "ch09-p08-c02",
+    "ch14-p10-c01"
+   ],
+   "answer": {
+    "text": "Run git commit with the amend option, typed as git commit, space, dash dash amend. This loads your previous commit message into an editor, where you can correct it, save, and exit. When you close the editor, Git writes a new commit with the updated message and makes it your new last commit.\n\nMake sure you haven't staged any other changes first, because the command uses whatever is in your staging area for the commit. If you've made no changes since your last commit, only the message will change.\n\nOne caution: only amend commits that are still local and haven't been pushed somewhere. Amending changes the commit's SHA-1, and amending a pushed commit and then force pushing will cause problems for your collaborators.",
+    "citations": [
+     {
+      "quoted_text": "If you simply want to modify your last commit message, that’s easy: $ git commit --amend The command above loads the previous commit message into an editor session, where you can make changes to the message, save those changes and exit. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 248,
+      "end_page": 248
+     },
+     {
+      "quoted_text": "When you save and close the editor, the editor writes a new commit containing that updated commit message and makes it your new last commit. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 248,
+      "end_page": 249
+     },
+     {
+      "quoted_text": "If you want to redo that commit, make the additional changes you forgot, stage them, and commit again using the --amend option: $ git commit --amend This command takes your staging area and uses it for the commit. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 51,
+      "end_page": 51
+     },
+     {
+      "quoted_text": "If you’ve made no changes since your last commit (for instance, you run this command immediately after your previous commit), then your snapshot will look exactly the same, and all you’ll change is your commit message. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 51,
+      "end_page": 51
+     },
+     {
+      "quoted_text": " Only amend commits that are still local and have not been pushed somewhere. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 52,
+      "end_page": 52
+     },
+     {
+      "quoted_text": "You need to be careful with this technique because amending changes the SHA-1 of the commit. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 249,
+      "end_page": 249
+     },
+     {
+      "quoted_text": "Amending previously pushed commits and force pushing the branch will cause problems for your collaborators. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 52,
+      "end_page": 52
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 3.866441207996104,
+    "usage": {
+     "input": 12439,
+     "output": 352,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Run git commit --amend and edit the message. Avoid doing it if the commit has already been pushed.",
+   "sent": [
+    "ch14-p10",
+    "ch12-p03",
+    "ch09-p08",
+    "ch14-p11",
+    "ch14-p02"
+   ],
+   "good_citations": 7,
+   "verdict": {
+    "reason": "The answer gives both key facts, namely using git commit --amend to edit the last commit message and avoiding it on already pushed commits, and its extra details about staged changes and the SHA-1 changing do not contradict the reference.",
+    "correct": true,
+    "usage": {
+     "input": 638,
+     "output": 84,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "git05",
+   "book": "git",
+   "kind": "paraphrase",
+   "question": "I'm halfway through something and need to switch branches, but I don't want to commit yet. What do I do?",
+   "passages": [
+    "ch14-p05-c02",
+    "ch14-p05-c03",
+    "ch14-p05-c04"
+   ],
+   "answer": {
+    "text": "Use git stash. Stashing takes your modified tracked files and staged changes and saves them on a stack of unfinished changes that you can reapply at any time, even on a different branch.\n\nTo do it, run git stash, or git stash push. Your working directory will then be clean, so you can switch branches and do work elsewhere.\n\nWhen you're ready to pick the work back up, switch back to your original branch and run git stash apply to reapply the stash you just made. If you've built up several, git stash list shows which ones you've stored, and you can apply an older one by naming it.\n\nIt's worth stashing before you switch, because if you have uncommitted changes that conflict with the branch you're checking out, Git won't let you switch.",
+    "citations": [
+     {
+      "quoted_text": "Stashing takes the dirty state of your working directory — that is, your modified tracked files and staged changes — and saves it on a stack of unfinished changes that you can reapply at any time (even on a different branch). ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 235,
+      "end_page": 235
+     },
+     {
+      "quoted_text": "To push a new stash onto your stack, run git stash or git stash push: $ git stash Saved working directory and index state \\ \"WIP on master: 049d078 Create index file\" HEAD is now at 049d078 Create index file (To restore them type \"git stash apply\") You can now see that your working directory is clean: $ git status # On branch master nothing to commit, working directory clean At this point, you can switch branches and do work elsewhere; your changes are stored on your stack. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 236,
+      "end_page": 236
+     },
+     {
+      "quoted_text": "You can reapply the one you just stashed by using the command shown in the help output of the original stash command: git stash apply. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 236,
+      "end_page": 236
+     },
+     {
+      "quoted_text": "To see which stashes you’ve stored, you can use git stash list: $ git stash list stash@{0}: WIP on master: 049d078 Create index file stash@{1}: WIP on master: c264051 Revert \"Add file_size\" stash@{2}: WIP on master: 21d80a5 Add number to log In this case, two stashes were saved previously, so you have access to three different stashed works. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 236,
+      "end_page": 236
+     },
+     {
+      "quoted_text": "If you want to apply one of the older stashes, you can specify it by naming it, like this: git stash apply stash@{2}. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 236,
+      "end_page": 236
+     },
+     {
+      "quoted_text": "However, before you do that, note that if your working directory or staging area has uncommitted changes that conflict with the branch you’re checking out, Git won’t let you switch branches. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 77,
+      "end_page": 77
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.12364979099948,
+    "usage": {
+     "input": 12487,
+     "output": 344,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Use git stash to save the unfinished changes on a stack, switch branches, and later bring them back with git stash apply.",
+   "sent": [
+    "ch10-p02",
+    "ch10-p03",
+    "ch14-p14",
+    "ch10-p06",
+    "ch14-p05"
+   ],
+   "good_citations": 6,
+   "verdict": {
+    "reason": "The answer gives all the key facts (use git stash to save unfinished changes on a stack, switch branches, and later restore them with git stash apply), and its extra details do not contradict the reference.",
+    "correct": true,
+    "usage": {
+     "input": 668,
+     "output": 168,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "git06",
+   "book": "git",
+   "kind": "near_miss",
+   "question": "Is git pull the same as git fetch?",
+   "passages": [
+    "ch09-p10-c03",
+    "ch09-p10-c04",
+    "ch10-p08-c04",
+    "ch20-p04-c03"
+   ],
+   "answer": {
+    "text": "No, they are not the same, though they are closely related. Git fetch only downloads the data to your local repository, and it doesn't automatically merge it with your work or modify what you're currently working on. You have to merge it manually when you're ready.\n\nGit pull goes a step further. It is essentially a git fetch immediately followed by a git merge in most cases. If your current branch is set up to track a remote branch, git pull will look up which server and branch it is tracking, fetch from that server, and then try to merge in that remote branch.",
+    "citations": [
+     {
+      "quoted_text": "It’s important to note that the git fetch command only downloads the data to your local repository — it doesn’t automatically merge it with any of your work or modify what you’re currently working on. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 58,
+      "end_page": 58
+     },
+     {
+      "quoted_text": "You have to merge it manually into your work when you’re ready. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 58,
+      "end_page": 58
+     },
+     {
+      "quoted_text": "However, there is a command called git pull which is essentially a git fetch immediately followed by a git merge in most cases. ",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 99,
+      "end_page": 99
+     },
+     {
+      "quoted_text": "If you have a tracking branch set up as demonstrated in the last section, either by explicitly setting it or by having it created for you by the clone or checkout commands, git pull will look up what server and branch your current branch is tracking, fetch from that server and then try to merge in that remote branch.",
+      "chapter_number": "",
+      "chapter_title": "Git Branching",
+      "start_page": 99,
+      "end_page": 99
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 3.0152424170228187,
+    "usage": {
+     "input": 12965,
+     "output": 248,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "No. git fetch only downloads new data and leaves your work alone; git pull is essentially a fetch followed by a merge into the current branch.",
+   "sent": [
+    "ch20-p04",
+    "ch09-p10",
+    "ch17-p07",
+    "ch13-p08",
+    "ch10-p08"
+   ],
+   "good_citations": 4,
+   "verdict": {
+    "reason": "The answer states that they are not the same, that git fetch only downloads data without modifying your work, and that git pull is essentially a fetch followed by a merge into the current branch, matching the reference with consistent extra detail.",
+    "correct": true,
+    "usage": {
+     "input": 597,
+     "output": 87,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "git07",
+   "book": "git",
+   "kind": "near_miss",
+   "question": "What's the difference between git reset --soft and --hard?",
+   "passages": [
+    "ch14-p14-c02",
+    "ch14-p14-c03",
+    "ch14-p14-c04"
+   ],
+   "answer": {
+    "text": "The difference is how far each one goes. Reset overwrites Git's three trees in a specific order, stopping when you tell it to.\n\nWith the soft option, reset moves the branch that HEAD points to and stops there. That essentially undoes your last commit when you reset to HEAD's parent, without changing the index or working directory.\n\nWith the hard option, reset moves the branch too, but then continues on. It makes the index look like HEAD, and then makes the working directory look like the index. So you undo your last commit, your staging, and all the work you did in your working directory.\n\nThat makes safety the big practical difference. The hard option is the only way to make reset dangerous, and one of the very few cases where Git will actually destroy data. Other forms of reset can be pretty easily undone, but hard cannot, because it forcibly overwrites files in the working directory. If your changes were committed, you could still get them back through the reflog, but uncommitted changes would be unrecoverable.",
+    "citations": [
+     {
+      "quoted_text": "Recap The reset command overwrites these three trees in a specific order, stopping when you tell it to: 1. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 268,
+      "end_page": 268
+     },
+     {
+      "quoted_text": "Move the branch HEAD points to (stop here if --soft). ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 268,
+      "end_page": 268
+     },
+     {
+      "quoted_text": "When you reset back to HEAD~ (the parent of HEAD), you are moving the branch back to where it was, without changing the index or working directory. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 266,
+      "end_page": 266
+     },
+     {
+      "quoted_text": "Make the index look like HEAD (stop here unless --hard). ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 268,
+      "end_page": 268
+     },
+     {
+      "quoted_text": "Make the working directory look like the index. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 268,
+      "end_page": 268
+     },
+     {
+      "quoted_text": "You undid your last commit, the git add and git commit commands, and all the work you did in your working directory. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 268,
+      "end_page": 268
+     },
+     {
+      "quoted_text": "It’s important to note that this flag (--hard) is the only way to make the reset command dangerous, and one of the very few cases where Git will actually destroy data. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 268,
+      "end_page": 268
+     },
+     {
+      "quoted_text": "Any other invocation of reset can be pretty easily undone, but the --hard option cannot, since it forcibly overwrites files in the working directory. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 268,
+      "end_page": 268
+     },
+     {
+      "quoted_text": "In this particular case, we still have the v3 version of our file in a commit in our Git DB, and we could get it back by looking at our reflog, but if we had not committed it, Git still would have overwritten the file and it would be unrecoverable. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 268,
+      "end_page": 268
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.6523584999958985,
+    "usage": {
+     "input": 13067,
+     "output": 466,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "--soft only moves the branch that HEAD points to and leaves the index and working directory alone; --hard also resets the index and overwrites the working directory, so uncommitted work is lost.",
+   "sent": [
+    "ch14-p15",
+    "ch14-p14",
+    "ch09-p08",
+    "ch14-p19",
+    "ch20-p03"
+   ],
+   "good_citations": 9,
+   "verdict": {
+    "reason": "The answer states that --soft only moves the branch HEAD points to without touching the index or working directory, and that --hard also resets the index and overwrites the working directory so uncommitted changes are lost, with no extra detail contradicting the reference.",
+    "correct": true,
+    "usage": {
+     "input": 753,
+     "output": 175,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "git08",
+   "book": "git",
+   "kind": "paraphrase",
+   "question": "How can I track down which commit broke my code without testing every one?",
+   "passages": [
+    "ch14-p23-c03",
+    "ch14-p23-c04",
+    "ch14-p24-c01",
+    "ch20-p05-c02"
+   ],
+   "answer": {
+    "text": "Use git bisect, which does a binary search through your commit history to help you identify as quickly as possible which commit introduced an issue.\n\nStart by running git bisect start, then git bisect bad to say that the commit you're on is broken. Next, run git bisect good followed by the last commit you know worked, and Git checks out the middle commit between the two for you.\n\nTest your code at that point. If the issue is there, it was introduced before this middle commit; if not, it came in after. Tell Git the result with git bisect good or git bisect bad, and repeat with each commit it checks out. Once it has enough information, Git tells you the first bad commit and shows which files were modified in it. When you're finished, run git bisect reset to return your HEAD to where it was before you started.\n\nYou can also automate the whole thing. You need a script that exits with zero if the project is good and non-zero if it's bad. Give git bisect start the bad commit first and the good commit second, then use git bisect run with your script's name, and Git runs it on each checked-out commit until it finds the first broken one.\n\nIf you already know which line is buggy, git blame may be quicker, since it shows which commit was the last to modify each line of a file.",
+    "citations": [
+     {
+      "quoted_text": "The bisect command does a binary search through your commit history to help you identify as quickly as possible which commit introduced an issue. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 301,
+      "end_page": 301
+     },
+     {
+      "quoted_text": "First you run git bisect start to get things going, and then you use git bisect bad to tell the system that the current commit you’re on is broken. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 301,
+      "end_page": 301
+     },
+     {
+      "quoted_text": "Then, you must tell bisect when the last known good state was, using git bisect good <good_commit>: $ git bisect start $ git bisect bad $ git bisect good v1.0 Bisecting: 6 revisions left to test after this [ecb6e1bc347ccecc5f9350d878ce677feb13d3b2] Error handling on repo Git figured out that about 12 commits came between the commit you marked as the last good commit (v1.0) and the current bad version, and it checked out the middle one for you. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 301,
+      "end_page": 302
+     },
+     {
+      "quoted_text": "If it does, then it was introduced sometime before this middle commit; if it doesn’t, then the problem was introduced sometime after the middle commit. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 302,
+      "end_page": 302
+     },
+     {
+      "quoted_text": "It tells you the SHA-1 of the first bad commit and shows some of the commit information and which files were modified in that commit so you can figure out what happened that may have introduced this bug: $ git bisect good b047b02ea83310a70fd603dc8cd7a6cd13d15c04 is first bad commit commit b047b02ea83310a70fd603dc8cd7a6cd13d15c04 Author: PJ Hyett <pjhyett@example.com> Date: Tue Jan 27 14:48:32 2009 -0800 Secure this thing :040000 040000 40ee3e7821b895e52c1695092db9bdc4c61d1730 f24d3c6ebcfc639b1a3814550e62d60b8e68a8e4 M config When you’re finished, you should run git bisect reset to reset your HEAD to where you were before you started, or you’ll end up in a weird state: $ git bisect reset This is a powerful tool that can help you check hundreds of commits for an introduced bug in minutes. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 302,
+      "end_page": 303
+     },
+     {
+      "quoted_text": "It tells you the SHA-1 of the first bad commit and shows some of the commit information and which files were modified in that commit so you can figure out what happened that may have introduced this bug: $ git bisect good b047b02ea83310a70fd603dc8cd7a6cd13d15c04 is first bad commit commit b047b02ea83310a70fd603dc8cd7a6cd13d15c04 Author: PJ Hyett <pjhyett@example.com> Date: Tue Jan 27 14:48:32 2009 -0800 Secure this thing :040000 040000 40ee3e7821b895e52c1695092db9bdc4c61d1730 f24d3c6ebcfc639b1a3814550e62d60b8e68a8e4 M config When you’re finished, you should run git bisect reset to reset your HEAD to where you were before you started, or you’ll end up in a weird state: $ git bisect reset This is a powerful tool that can help you check hundreds of commits for an introduced bug in minutes. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 302,
+      "end_page": 303
+     },
+     {
+      "quoted_text": "In fact, if you have a script that will exit 0 if the project is good or non-0 if the project is bad, you can fully automate git bisect.",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 303,
+      "end_page": 303
+     },
+     {
+      "quoted_text": "You can do this by listing them with the bisect start command if you want, listing the known bad commit first and the known good commit second: $ git bisect start HEAD v1.0 $ git bisect run test-error.sh Doing so automatically runs test-error.sh on each checked-out commit until Git finds the first broken commit. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 303,
+      "end_page": 303
+     },
+     {
+      "quoted_text": "It shows you what commit was the last to modify each line of any file. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 300,
+      "end_page": 300
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 5.1776763329980895,
+    "usage": {
+     "input": 14158,
+     "output": 553,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Use git bisect: mark a bad and a good commit and Git does a binary search between them until it finds the first bad one.",
+   "sent": [
+    "ch14-p24",
+    "ch14-p23",
+    "ch14-p32",
+    "ch13-p08",
+    "ch14-p22"
+   ],
+   "good_citations": 9,
+   "verdict": {
+    "reason": "The answer recommends git bisect, explains marking a bad and a good commit, and describes the binary search that continues until Git identifies the first bad commit, covering all key facts of the reference without contradicting them.",
+    "correct": true,
+    "usage": {
+     "input": 806,
+     "output": 79,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "git09",
+   "book": "git",
+   "kind": "paraphrase",
+   "question": "How do I find out who last changed a particular line?",
+   "passages": [
+    "ch14-p22-c04",
+    "ch20-p05-c03"
+   ],
+   "answer": {
+    "text": "Use the git blame command. It annotates the lines of any file with which commit was the last one to introduce a change to each line, and what person authored that commit. The output includes the author name and the authored date, so you can easily see who modified that line and when.\n\nTo narrow it to particular lines, the book's example uses the dash capital L option with a line range, running git blame with dash capital C, then dash capital L and 141 comma 153, followed by the file name. The dash capital C part is optional. With it, Git tries to figure out where snippets of code in the file originally came from if they were copied from elsewhere.",
+    "citations": [
+     {
+      "quoted_text": "git blame The git blame command annotates the lines of any file with which commit was the last one to introduce a change to each line of the file and what person authored that commit. ",
+      "chapter_number": "",
+      "chapter_title": "Appendix C: Git Commands",
+      "start_page": 493,
+      "end_page": 493
+     },
+     {
+      "quoted_text": "The next two fields are values extracted from that commit — the author name and the authored date of that commit — so you can easily see who modified that line and when. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 300,
+      "end_page": 300
+     },
+     {
+      "quoted_text": "By blaming GITPackUpload.m with the -C option, you can see where sections of the code originally came from: $ git blame -C -L 141,153 GITPackUpload.m f344f58d GITServerHandler.m (Scott 2009-01-04 141) f344f58d GITServerHandler.m (Scott 2009-01-04 142) - (void) gatherObjectShasFromC f344f58d GITServerHandler.m (Scott 2009-01-04 143) { 70befddd GITServerHandler.m (Scott 2009-03-22 144) //NSLog(@\"GATHER COMMI ad11ac80 GITPackUpload.m (Scott 2009-03-24 145) ad11ac80 GITPackUpload.m (Scott 2009-03-24 146) NSString *parentSha; ad11ac80 GITPackUpload.m (Scott 2009-03-24 147) GITCommit *commit = [g ad11ac80 GITPackUpload.m (Scott 2009-03-24 148) ad11ac80 GITPackUpload.m (Scott 2009-03-24 149) //NSLog(@\"GATHER COMMI ad11ac80 GITPackUpload.m (Scott 2009-03-24 150) 56ef2caf GITServerHandler.m (Scott 2009-01-05 151) if(commit) { 56ef2caf GITServerHandler.m (Scott 2009-01-05 152) [refDict setOb 56ef2caf GITServerHandler.m (Scott 2009-01-05 153) This is really useful. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 301,
+      "end_page": 301
+     },
+     {
+      "quoted_text": "If you pass -C to git blame, Git analyzes the file you’re annotating and tries to figure out where snippets of code within it originally came from if they were copied from elsewhere. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 301,
+      "end_page": 301
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 3.3422894999966957,
+    "usage": {
+     "input": 12964,
+     "output": 269,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Use git blame on the file (with -L to limit the lines); it shows the commit and author that last modified each line.",
+   "sent": [
+    "ch20-p05",
+    "ch16-p15",
+    "ch08-p03",
+    "ch14-p09",
+    "ch14-p23"
+   ],
+   "good_citations": 4,
+   "verdict": {
+    "reason": "The answer names git blame, explains that it shows the commit and author that last modified each line, and shows how to limit the output to specific lines with -L, with the extra detail about -C not contradicting the reference.",
+    "correct": true,
+    "usage": {
+     "input": 609,
+     "output": 101,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "git10",
+   "book": "git",
+   "kind": "near_miss",
+   "question": "Should I use an annotated tag or a lightweight one?",
+   "passages": [
+    "ch09-p11-c04",
+    "ch09-p11-c05",
+    "ch09-p12-c01"
+   ],
+   "answer": {
+    "text": "In most cases, use an annotated tag. The book says it's generally recommended that you create annotated tags so you can have all the extra information, but if you want a temporary tag or don't want to keep that information, lightweight tags are available too.\n\nThe difference is in what gets stored. Annotated tags are stored as full objects in the Git database, with a checksum, the tagger's name, email, and date, and a tagging message, and they can be signed and verified with GPG. A lightweight tag is just a pointer to a specific commit, and no other information is kept.\n\nThere are also a couple of practical reasons to prefer annotated tags. The git describe command requires annotated tags by default, unless you add the tags option. And if you push with the follow-tags option, only annotated tags are sent to the remote.\n\nSo for something like a release, go with annotated, and save lightweight tags for temporary markers.",
+    "citations": [
+     {
+      "quoted_text": "It’s generally recommended that you create annotated tags so you can have all this information; but if you want a temporary tag or for some reason don’t want to keep the other information, lightweight tags are available too. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 61,
+      "end_page": 61
+     },
+     {
+      "quoted_text": "Annotated tags, however, are stored as full objects in the Git database. They’re checksummed; contain the tagger name, email, and date; have a tagging message; and can be signed and verified with GNU Privacy Guard (GPG). ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 61,
+      "end_page": 61
+     },
+     {
+      "quoted_text": "A lightweight tag is very much like a branch that doesn’t change — it’s just a pointer to a specific commit. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 61,
+      "end_page": 61
+     },
+     {
+      "quoted_text": "This is basically the commit checksum stored in a file — no other information is kept. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 62,
+      "end_page": 62
+     },
+     {
+      "quoted_text": "By default, the git describe command requires annotated tags (tags created with the -a or -s flag); if you want to take advantage of lightweight (non-annotated) tags as well, add the --tags option to the command. ",
+      "chapter_number": "",
+      "chapter_title": "Distributed Git",
+      "start_page": 168,
+      "end_page": 168
+     },
+     {
+      "quoted_text": "There is currently no option to push only lightweight tags, but if you use git push <remote> --follow-tags only annotated tags will be pushed to the remote. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 64,
+      "end_page": 64
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 4.218009875010466,
+    "usage": {
+     "input": 13834,
+     "output": 399,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Annotated tags are generally recommended because they are full objects that store the tagger, date and message and can be signed. A lightweight tag is just a pointer to a commit, for temporary use.",
+   "sent": [
+    "ch09-p11",
+    "ch17-p05",
+    "ch09-p12",
+    "ch12-p12",
+    "ch15-p02"
+   ],
+   "good_citations": 6,
+   "verdict": {
+    "reason": "The answer recommends annotated tags, notes they are full objects storing tagger, date and message that can be signed, and describes lightweight tags as mere commit pointers for temporary use, with extra details that don't contradict the reference.",
+    "correct": true,
+    "usage": {
+     "input": 727,
+     "output": 138,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "git11",
+   "book": "git",
+   "kind": "exact",
+   "question": "What does git log -S do?",
+   "passages": [
+    "ch09-p07-c04",
+    "ch09-p08-c01",
+    "ch14-p09-c02"
+   ],
+   "answer": {
+    "text": "The dash capital S option, nicknamed Git's pickaxe option, takes a string and shows only those commits that changed the number of occurrences of that string. In practice, that makes it useful when you want to find the last commit that added or removed a reference to a specific function, or to find out when a constant was originally introduced. If you need to be more specific, you can search with a regular expression using the dash capital G option instead.",
+    "citations": [
+     {
+      "quoted_text": "Another really helpful filter is the -S option (colloquially referred to as Git’s “pickaxe” option), which takes a string and shows only those commits that changed the number of occurrences of that string. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 50,
+      "end_page": 50
+     },
+     {
+      "quoted_text": "For instance, if you wanted to find the last commit that added or removed a reference to a specific function, you could call: $ git log -S function_name The last really useful option to pass to git log as a filter is a path. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 50,
+      "end_page": 50
+     },
+     {
+      "quoted_text": "If, for example, we want to find out when the ZLIB_BUF_MAX constant was originally introduced, we can use the -S option (colloquially referred to as the Git “pickaxe” option) to tell Git to show us only those commits that changed the number of occurrences of that string. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 246,
+      "end_page": 246
+     },
+     {
+      "quoted_text": "If you need to be more specific, you can provide a regular expression to search for with the -G option. ",
+      "chapter_number": "",
+      "chapter_title": "Git Tools",
+      "start_page": 247,
+      "end_page": 247
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 2.892073458991945,
+    "usage": {
+     "input": 12710,
+     "output": 212,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "The \"pickaxe\" option: it shows only commits that changed the number of occurrences of a given string, e.g. when a function was added or removed.",
+   "sent": [
+    "ch20-p03",
+    "ch10-p01",
+    "ch09-p07",
+    "ch09-p05",
+    "ch14-p09"
+   ],
+   "good_citations": 4,
+   "verdict": {
+    "reason": "The answer identifies -S as the pickaxe option that shows only commits changing the number of occurrences of a string, with the example of adding or removing a function reference, and its extra detail about -G does not contradict the reference.",
+    "correct": true,
+    "usage": {
+     "input": 556,
+     "output": 194,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  },
+  {
+   "id": "git12",
+   "book": "git",
+   "kind": "paraphrase",
+   "question": "How do I get Git to stop tracking a file but keep it on my computer?",
+   "passages": [
+    "ch09-p05-c04"
+   ],
+   "answer": {
+    "text": "Use the git rm command with the cached option. For a file named README, you would type git rm, then dash dash cached, then README. This removes the file from your staging area but keeps it in your working tree, so it stays on your hard drive while Git no longer tracks it. You then need to commit to complete the removal.\n\nThe book notes that this is particularly useful if you forgot to add something to your gitignore file and accidentally staged it, such as a large log file. Be sure to include the cached option, because plain git rm also deletes the file from your working directory.",
+    "citations": [
+     {
+      "quoted_text": "To do this, use the --cached option: $ git rm --cached README You can pass files, directories, and file-glob patterns to the git rm command. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 44,
+      "end_page": 44
+     },
+     {
+      "quoted_text": "Another useful thing you may want to do is to keep the file in your working tree but remove it from your staging area. In other words, you may want to keep the file on your hard drive but not have Git track it anymore. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 43,
+      "end_page": 43
+     },
+     {
+      "quoted_text": "Removing Files To remove a file from Git, you have to remove it from your tracked files (more accurately, remove it from your staging area) and then commit. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 43,
+      "end_page": 43
+     },
+     {
+      "quoted_text": "This is particularly useful if you forgot to add something to your .gitignore file and accidentally staged it, like a large log file or a bunch of .a compiled files. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 43,
+      "end_page": 44
+     },
+     {
+      "quoted_text": "The git rm command does that, and also removes the file from your working directory so you don’t see it as an untracked file the next time around. ",
+      "chapter_number": "",
+      "chapter_title": "Git Basics",
+      "start_page": 43,
+      "end_page": 43
+     }
+    ],
+    "out_of_scope": false,
+    "seconds": 3.2780717909918167,
+    "usage": {
+     "input": 12548,
+     "output": 272,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   },
+   "expected": "Use git rm --cached <file>, which removes it from the staging area but leaves it in the working directory.",
+   "sent": [
+    "ch09-p05",
+    "ch09-p01",
+    "ch14-p14",
+    "ch15-p05",
+    "ch08-p01"
+   ],
+   "good_citations": 5,
+   "verdict": {
+    "reason": "The answer gives the key facts of the reference, namely using git rm --cached on the file to remove it from the staging area while keeping it in the working directory, and its extra detail about committing, .gitignore and plain git rm does not contradict this.",
+    "correct": true,
+    "usage": {
+     "input": 599,
+     "output": 111,
+     "cache_write": 0,
+     "cache_read": 0
+    }
+   }
+  }
+ ],
+ "whole_book": []
+}

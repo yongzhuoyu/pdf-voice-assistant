@@ -1,0 +1,271 @@
+{
+ "about": "One question for each of 32 passages drawn at random (seed 20270101) from those qa_set.json does not use. Written before the change in ADR 0014 was tested on them.",
+ "books": {
+  "python": {
+   "document_id": "introduction-to-python-programming-ebe8280f",
+   "chunks_hash": "5b8da0f0ed87d05c"
+  },
+  "git": {
+   "document_id": "progit-1abc2536",
+   "chunks_hash": "7e505d7862569829"
+  }
+ },
+ "items": [
+  {
+   "id": "py-f01",
+   "book": "python",
+   "question": "How can I call a function from another file without writing the module name in front of it?",
+   "passages": [
+    "ch09-p02-c01"
+   ]
+  },
+  {
+   "id": "py-f02",
+   "book": "python",
+   "question": "How do I turn a list of rows into a pandas table?",
+   "passages": [
+    "ch17-p03-c01"
+   ]
+  },
+  {
+   "id": "py-f03",
+   "book": "python",
+   "question": "Why does the same hello world program take more lines in Java than in Python?",
+   "passages": [
+    "ch03-p01-c04"
+   ]
+  },
+  {
+   "id": "py-f04",
+   "book": "python",
+   "question": "What happens when I pass the result of one function straight into another function?",
+   "passages": [
+    "ch08-p05-c01"
+   ]
+  },
+  {
+   "id": "py-f05",
+   "book": "python",
+   "question": "What is a class and why would I use one?",
+   "passages": [
+    "ch13-p01-c01"
+   ]
+  },
+  {
+   "id": "py-f06",
+   "book": "python",
+   "question": "Can two variables point to the same object?",
+   "passages": [
+    "ch05-p03-c01"
+   ]
+  },
+  {
+   "id": "py-f07",
+   "book": "python",
+   "question": "How do I see what functions a module has from inside Python?",
+   "passages": [
+    "ch09-p04-c01"
+   ]
+  },
+  {
+   "id": "py-f08",
+   "book": "python",
+   "question": "How do I look at only the first few rows of a DataFrame?",
+   "passages": [
+    "ch17-p03-c03"
+   ]
+  },
+  {
+   "id": "py-f09",
+   "book": "python",
+   "question": "What is NumPy good for?",
+   "passages": [
+    "ch17-p02-c02"
+   ]
+  },
+  {
+   "id": "py-f10",
+   "book": "python",
+   "question": "Can I give a function's arguments in a different order if I name them?",
+   "passages": [
+    "ch08-p05-c02"
+   ]
+  },
+  {
+   "id": "py-f11",
+   "book": "python",
+   "question": "How do I open a file that is in a different folder from my program?",
+   "passages": [
+    "ch16-p03-c01"
+   ]
+  },
+  {
+   "id": "py-f12",
+   "book": "python",
+   "question": "What should my program do if the user types the wrong filename?",
+   "passages": [
+    "ch16-p04-c03"
+   ]
+  },
+  {
+   "id": "py-f13",
+   "book": "python",
+   "question": "What goes wrong if I import a function with the same name as one of mine?",
+   "passages": [
+    "ch09-p02-c02"
+   ]
+  },
+  {
+   "id": "py-f14",
+   "book": "python",
+   "question": "What does the >= operator do?",
+   "passages": [
+    "ch06-p06-c04"
+   ]
+  },
+  {
+   "id": "py-f15",
+   "book": "python",
+   "question": "Where should I put spaces around operators?",
+   "passages": [
+    "ch06-p04-c02"
+   ]
+  },
+  {
+   "id": "py-f16",
+   "book": "python",
+   "question": "How do I make a tuple?",
+   "passages": [
+    "ch05-p04-c03"
+   ]
+  },
+  {
+   "id": "git-f01",
+   "book": "git",
+   "question": "How do I make changes inside a submodule without losing them on the next update?",
+   "passages": [
+    "ch14-p27-c02"
+   ]
+  },
+  {
+   "id": "git-f02",
+   "book": "git",
+   "question": "Which command makes patch files I can email to a mailing list?",
+   "passages": [
+    "ch20-p06-c01"
+   ]
+  },
+  {
+   "id": "git-f03",
+   "book": "git",
+   "question": "How can I make a shorter name for a git command I type a lot?",
+   "passages": [
+    "ch09-p13-c02"
+   ]
+  },
+  {
+   "id": "git-f04",
+   "book": "git",
+   "question": "How does Git write a blob object to disk?",
+   "passages": [
+    "ch17-p04-c03"
+   ]
+  },
+  {
+   "id": "git-f05",
+   "book": "git",
+   "question": "How do I hand my GitHub project over to someone else?",
+   "passages": [
+    "ch13-p10-c03"
+   ]
+  },
+  {
+   "id": "git-f06",
+   "book": "git",
+   "question": "How do I make a local copy of a Subversion repository to practise on?",
+   "passages": [
+    "ch16-p01-c04"
+   ]
+  },
+  {
+   "id": "git-f07",
+   "book": "git",
+   "question": "Is there a library I can use to work with Git from my own C program?",
+   "passages": [
+    "ch19-p01-c02"
+   ]
+  },
+  {
+   "id": "git-f08",
+   "book": "git",
+   "question": "How do I see which commits a contributor's branch has that master doesn't?",
+   "passages": [
+    "ch12-p10-c03"
+   ]
+  },
+  {
+   "id": "git-f09",
+   "book": "git",
+   "question": "I forgot to tag a release. Can I tag an old commit?",
+   "passages": [
+    "ch09-p12-c02"
+   ]
+  },
+  {
+   "id": "git-f10",
+   "book": "git",
+   "question": "What is version control?",
+   "passages": [
+    "ch08-p01-c01"
+   ]
+  },
+  {
+   "id": "git-f11",
+   "book": "git",
+   "question": "How do I put only my latest commits in a bundle instead of the whole repository?",
+   "passages": [
+    "ch14-p31-c03"
+   ]
+  },
+  {
+   "id": "git-f12",
+   "book": "git",
+   "question": "How do I connect my GitHub repository to a continuous integration service?",
+   "passages": [
+    "ch13-p11-c03"
+   ]
+  },
+  {
+   "id": "git-f13",
+   "book": "git",
+   "question": "Why is HTTP a convenient way to share a Git repository?",
+   "passages": [
+    "ch11-p02-c02"
+   ]
+  },
+  {
+   "id": "git-f14",
+   "book": "git",
+   "question": "Is there a simple desktop app for using GitHub?",
+   "passages": [
+    "ch18-p01-c04"
+   ]
+  },
+  {
+   "id": "git-f15",
+   "book": "git",
+   "question": "What is the difference between a tag object and a commit object?",
+   "passages": [
+    "ch17-p05-c02"
+   ]
+  },
+  {
+   "id": "git-f16",
+   "book": "git",
+   "question": "What are the steps to contribute to someone else's project on GitHub?",
+   "passages": [
+    "ch13-p03-c01"
+   ]
+  }
+ ]
+}

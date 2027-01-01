@@ -8,7 +8,7 @@ from app.retriever import RetrievedPassage
 # Three pages: "one two" on page 4, "three four" on 5, "five" on 6 (0-based).
 PASSAGE = RetrievedPassage(
     parent_id="ch02-p01", chapter_number="2", chapter_title="Branching",
-    start_page=4, end_page=6, text="one two three four five", rerank_score=1.0,
+    start_page=4, end_page=6, text="one two three four five",
     page_breaks=[(0, 4), (8, 5), (19, 6)],
 )
 
@@ -57,7 +57,7 @@ def test_document_title_counts_pages_from_one(monkeypatch):
 def test_document_title_without_a_chapter_number():
     passage = RetrievedPassage(
         parent_id="ch01-p01", chapter_number="", chapter_title="Getting Started",
-        start_page=0, end_page=0, text="text", rerank_score=1.0,
+        start_page=0, end_page=0, text="text",
     )
     assert answerer._source_title(passage) == "Getting Started, page 1"
 

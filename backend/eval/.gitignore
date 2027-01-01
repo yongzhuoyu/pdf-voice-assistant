@@ -1,0 +1,4 @@
+# Cached vectors, answers and verdicts. Delete it to run everything again.
+.cache/
+# Made again in about a minute by run_retrieval.
+results_retrieval_*.json
