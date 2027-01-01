@@ -7,14 +7,13 @@ import re
 import threading
 
 import chromadb
+from chromadb.errors import NotFoundError
 from rank_bm25 import BM25Okapi
 
 from app import config
 from app.chunker import ChunkedBook, ChildChunk
 from app.contextualizer import embedding_text
 from app.embedder import Embedder, OnProgress, get_embedder
-
-_DEFAULT_COLLECTION = "default_children"
 
 _client_lock = threading.Lock()
 _clients: dict[str, chromadb.ClientAPI] = {}
@@ -40,9 +39,8 @@ def _model_of(collection: chromadb.Collection) -> str:
     return (collection.metadata or {}).get("embed_model", config.LOCAL_EMBED_MODEL)
 
 
-def _collection_name(document_id: str | None) -> str:
-    """Per-document Chroma collection. The original single book keeps its name."""
-    return _DEFAULT_COLLECTION if document_id is None else f"doc_{document_id}"
+def _collection_name(document_id: str) -> str:
+    return f"doc_{document_id}"
 
 
 def _tokenize(text: str) -> list[str]:
@@ -52,9 +50,8 @@ def _tokenize(text: str) -> list[str]:
 class HybridIndex:
     """One book's two search indexes: Chroma on disk, BM25 in memory."""
 
-    def __init__(self, children: list[ChildChunk], document_id: str | None = None):
+    def __init__(self, children: list[ChildChunk], document_id: str):
         self.children = children
-        self.document_id = document_id
         self._collection_name = _collection_name(document_id)
         self.by_id = {c.id: c for c in children}
         # BM25 knows passages only by position, so keep their ids in the same order.
@@ -66,31 +63,21 @@ class HybridIndex:
 
     def build_dense(self, on_progress: OnProgress | None = None) -> None:
         self._embedder = get_embedder(config.EMBED_MODEL)
-        documents = [embedding_text(c) for c in self.children]
-        vectors = self._embedder.embed_passages(documents, on_progress)
+        texts = [embedding_text(c) for c in self.children]
+        vectors = self._embedder.embed_passages(texts, on_progress)
         client = chroma_client()
         # Replace any earlier index, now that the new vectors are safely in hand.
         try:
             client.delete_collection(self._collection_name)
-        except Exception:
-            pass
+        except NotFoundError:
+            pass  # the first time this book is indexed
         coll = client.create_collection(
             self._collection_name,
             metadata={"hnsw:space": "cosine", "embed_model": config.EMBED_MODEL},
             embedding_function=None,
         )
-        coll.add(
-            ids=[c.id for c in self.children],
-            embeddings=vectors,
-            documents=documents,
-            metadatas=[{
-                "parent_id": c.parent_id,
-                "chapter_index": c.chapter_index,
-                "chapter_number": c.chapter_number,
-                "chapter_title": c.chapter_title,
-                "page": c.page,
-            } for c in self.children],
-        )
+        # Only ids and vectors: the text and page of each passage are in chunks.json.
+        coll.add(ids=[c.id for c in self.children], embeddings=vectors)
         self._collection = coll
 
     def load_dense(self) -> None:
@@ -118,7 +105,7 @@ class HybridIndex:
 
 
 def build_index(
-    chunked: ChunkedBook, document_id: str | None = None, on_progress: OnProgress | None = None
+    chunked: ChunkedBook, document_id: str, on_progress: OnProgress | None = None
 ) -> HybridIndex:
     """Embed every passage and save the vectors. Slow, and calls Gemini."""
     idx = HybridIndex(chunked.children, document_id=document_id)
@@ -126,7 +113,7 @@ def build_index(
     return idx
 
 
-def load_index(chunked: ChunkedBook, document_id: str | None = None) -> HybridIndex:
+def load_index(chunked: ChunkedBook, document_id: str) -> HybridIndex:
     """Open an index built earlier."""
     idx = HybridIndex(chunked.children, document_id=document_id)
     idx.load_dense()

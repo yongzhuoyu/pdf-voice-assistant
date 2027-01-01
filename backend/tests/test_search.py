@@ -18,7 +18,7 @@ def test_keyword_search_ignores_passages_sharing_no_word_with_the_question():
     index = HybridIndex([
         _child(1, "loops repeat a block of code"), _child(2, "a branch is a pointer"),
         _child(3, "strings hold text"), _child(4, "files store data"),
-    ])
+    ], document_id="book")
     assert [cid for cid, _ in index.bm25_search("branch", k=4)] == ["c2"]
     assert index.bm25_search("zebra", k=4) == []
 
