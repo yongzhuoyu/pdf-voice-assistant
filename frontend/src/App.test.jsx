@@ -34,6 +34,9 @@ function pickBook(id) {
   fireEvent.change(screen.getByTitle("Switch book"), { target: { value: id } });
 }
 
+const chooseMode = (name) =>
+  fireEvent.click(within(screen.getByRole("group", { name: "Mode" })).getByText(name));
+
 const bookInHeading = () => screen.getByRole("heading", { level: 2 }).textContent;
 
 let playback;
@@ -42,6 +45,7 @@ beforeEach(() => {
   playback = fakePlayback();
   api.checkHealth.mockResolvedValue(true);
   api.listDocuments.mockResolvedValue([GIT, PYTHON]);
+  api.getPractiseChapters.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -75,9 +79,30 @@ describe("moving on while an answer is arriving", () => {
     expect(bookInHeading()).toContain("Python Programming");
   });
 
+  it("drops the answer when the mode changes", async () => {
+    await askAndMoveOn(() => chooseMode("Practise"));
+    expect(bookInHeading()).toContain("Practise Pro Git");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("drops the answer when the reader starts again", async () => {
     await askAndMoveOn(() =>
       fireEvent.click(screen.getByRole("button", { name: /start a new question/ })));
+  });
+
+  it("drops a practise question when the book changes", async () => {
+    let arrive;
+    api.getPractiseQuestion.mockReturnValue(new Promise((resolve) => { arrive = resolve; }));
+    await openApp();
+    chooseMode("Practise");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Any chapter/ }).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: /Any chapter/ }));
+    pickBook("python");
+    await act(async () => arrive({ question_id: "q1", question: "A late question?" }));
+
+    expect(screen.queryByText("A late question?")).toBeNull();
+    expect(api.getPractiseChapters).toHaveBeenLastCalledWith("python", expect.anything());
   });
 });
 

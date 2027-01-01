@@ -3,9 +3,13 @@ import AppHeader from "./components/AppHeader";
 import ConfirmDialog from "./components/ConfirmDialog";
 import EmptyLibrary from "./components/EmptyLibrary";
 import IndexingBanner from "./components/IndexingBanner";
+import ModeSwitch from "./components/ModeSwitch";
 import { useLibrary } from "./hooks/useLibrary";
 import AskView from "./views/AskView";
+import PractiseView from "./views/PractiseView";
 import "./App.css";
+
+const VIEWS = { Ask: AskView, Practise: PractiseView };
 
 // The shell: owns the library, the active book and the page's one error
 // message. What the reader does with the book lives in a view.
@@ -15,6 +19,7 @@ import "./App.css";
 // start again from. Its ref offers clear(), called just before the book
 // changes, and reset(), called when the reader clicks the wordmark.
 export default function App() {
+  const [mode, setMode] = useState("Ask");
   const [error, setError] = useState("");
   const [hasResult, setHasResult] = useState(false);
   const [bookToRemove, setBookToRemove] = useState(null);
@@ -32,10 +37,17 @@ export default function App() {
     setError("");
   }
 
+  function changeMode(next) {
+    setMode(next);
+    setError("");
+  }
+
   function confirmRemove() {
     setBookToRemove(null);
     library.remove(bookToRemove.id);
   }
+
+  const View = VIEWS[mode];
 
   return (
     <div className="app">
@@ -60,7 +72,8 @@ export default function App() {
         {uploading && <IndexingBanner uploading={uploading} />}
         {library.isEmpty && <EmptyLibrary onAdd={() => fileInputRef.current?.click()} />}
 
-        <AskView
+        {doc && <ModeSwitch modes={Object.keys(VIEWS)} active={mode} onChange={changeMode} />}
+        <View
           ref={viewRef}
           doc={doc}
           error={error}

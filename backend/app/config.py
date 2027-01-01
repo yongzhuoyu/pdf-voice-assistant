@@ -65,6 +65,12 @@ RRF_K = 60         # Reciprocal Rank Fusion constant; 60 is the usual value
 RERANK_TOP_K = 20  # fused candidates the reranker scores
 FINAL_TOP_K = 5    # passages handed to the answer model
 
+# --- Practise mode ---
+MIN_PRACTISE_WORDS = 80  # shorter passages (most are ~230 words) hold too little to ask about
+MAX_ANSWER_CHARS = 5000  # about five minutes of speech
+# Days until a passage is asked about again, for boxes 1 to 5.
+REVIEW_GAPS_DAYS = [1, 3, 7, 14, 30]
+
 
 class MissingKeyError(RuntimeError):
     """An API key is not configured; the message says how to fix it."""

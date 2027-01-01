@@ -90,6 +90,68 @@ export async function* streamVoiceAnswer({ recording, docId, history, signal }) 
   yield* streamAnswer(`${BASE}/voice/stream`, { method: "POST", body: form, signal });
 }
 
+// --- Practise ---
+
+/** Chapters to practise: [{ index, number, title, passages, practised, due }]. */
+export async function getPractiseChapters(docId, signal) {
+  const res = await send(
+    `${BASE}/practise/chapters?doc_id=${encodeURIComponent(docId)}`, { signal });
+  return res.json();
+}
+
+/**
+ * A question about one chapter, or about any when chapterIndex is null:
+ * { question_id, question, chapter_number, chapter_title, is_review }, or
+ * { nothingDue: message } when everything is practised and no review is due.
+ */
+export async function getPractiseQuestion(docId, chapterIndex, signal) {
+  try {
+    const res = await send(
+      `${BASE}/practise/question`,
+      jsonRequest({ doc_id: docId, chapter_index: chapterIndex }, signal),
+    );
+    return await res.json();
+  } catch (err) {
+    if (err.status === 409) return { nothingDue: err.message };
+    throw err;
+  }
+}
+
+/**
+ * Grade an answer: { verdict, attempt, final, feedback, hint, confident_error,
+ * points: [{ text, status, quote, page }], passage }. points and passage stay
+ * empty until the verdict is final. Throws with status 404 if the server has
+ * forgotten the question, which happens when it restarts.
+ */
+export async function gradePractiseAnswer({ questionId, answer, confident, signal }) {
+  const res = await send(
+    `${BASE}/practise/answer`,
+    jsonRequest({ question_id: questionId, answer, confident }, signal),
+  );
+  return res.json();
+}
+
+/** Record that the learner disagrees with the final verdict. */
+export async function overridePractiseVerdict(questionId, signal) {
+  await send(`${BASE}/practise/override`, jsonRequest({ question_id: questionId }, signal));
+}
+
+// --- Speech ---
+
+/** Recording (Blob) -> the words heard in it. */
+export async function transcribe(recording, signal) {
+  const form = new FormData();
+  form.append("audio", recording, "answer.webm");
+  const res = await send(`${BASE}/transcribe`, { method: "POST", body: form, signal });
+  return (await res.json()).transcript;
+}
+
+/** Text -> spoken audio (Blob). */
+export async function speak(text, signal) {
+  const res = await send(`${BASE}/speak`, jsonRequest({ text }, signal));
+  return res.blob();
+}
+
 // --- internals ---
 
 async function* streamAnswer(url, options) {

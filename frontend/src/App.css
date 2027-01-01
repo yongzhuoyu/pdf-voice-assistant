@@ -451,6 +451,61 @@
 .earlier .answer { margin-top: 1.5rem; }
 .earlier .prose p { font-size: 1.05rem; }
 
+/* --- Practise --- */
+.practise-intro { font-size: 1rem; color: var(--ink-2); margin: 0.8rem 0 1.2rem; }
+.practise-done { font-size: 1.1rem; border: 2px solid var(--ink); padding: 1rem 1.2rem; margin: 0; }
+.chapters { list-style: none; margin: 2rem 0 0; padding: 0; border-top: 1.5px solid var(--ink); }
+.chapters li { border-bottom: 1px solid var(--rule-soft); }
+.chapter {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.2rem 1rem;
+  text-align: left;
+  font-family: var(--body);
+  font-size: 1.15rem;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  padding: 1rem 0.5rem;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.chapter:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+.chapter:disabled { opacity: 0.5; cursor: not-allowed; }
+.chapter-meta { font-family: var(--mono); font-size: 0.75rem; color: var(--ink-3); }
+.practise-chapter {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  margin: 0 0 1rem;
+}
+.review-tag { margin-left: 0.8rem; padding: 0.15rem 0.5rem; color: var(--paper); background: var(--ink); }
+.practise-question { font-size: clamp(1.6rem, 3.6vw, 2.4rem); line-height: 1.15; }
+/* Focused from code as they appear; the margin keeps them clear of the app bar. */
+.practise-question, .feedback-verdict { scroll-margin-top: 9rem; }
+.practise-question:focus, .feedback-verdict:focus { outline: none; }
+.practise-answer { font-family: var(--mono); font-size: 0.85rem; color: var(--ink-2); margin: 1.5rem 0 0; }
+.answer-form { margin-top: 2rem; }
+.answer-form .ask-input { resize: vertical; min-width: 0; }
+.practise-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.5rem; }
+.practise-actions .ask-btn { border: 2px solid var(--ink); padding: 0.8rem 1.6rem; }
+.practise-actions .audio-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.feedback { margin-top: 2rem; border: 2px solid var(--ink); padding: 1.4rem 1.6rem; }
+.feedback-verdict { font-size: 1.5rem; text-transform: uppercase; margin-bottom: 0.8rem; }
+.feedback-text, .feedback-confident { font-size: 1.1rem; margin: 0.6rem 0 0; }
+.feedback-confident { background: var(--paper-2); padding: 0.8rem 1rem; }
+.point { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.8rem; align-items: start; }
+.point-mark { font-family: var(--mono); font-size: 0.8rem; line-height: 1.9; color: var(--ink-2); }
+.point-contradicted .point-mark { color: var(--accent-2); font-weight: 500; }
+.point-text { margin: 0; font-size: 1rem; }
+.cite-quote .cite-loc { font-style: normal; white-space: nowrap; }
+.passage { margin-top: 1.5rem; }
+.passage p { white-space: pre-line; font-size: 1rem; }
+
 /* --- Responsive --- */
 @media (max-width: 640px) {
   .appbar { padding: 0.9rem 1rem; flex-wrap: wrap; gap: 0.5rem; }

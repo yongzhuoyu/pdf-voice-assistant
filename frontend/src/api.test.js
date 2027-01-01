@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { streamTextAnswer, streamVoiceAnswer } from "./api";
+import { getPractiseQuestion, streamTextAnswer, streamVoiceAnswer } from "./api";
 
 const QUESTION = { question: "What is a café?", docId: "git", history: [] };
 const DONE = { type: "done", answer: "A café.", out_of_scope: false, citations: [] };
@@ -73,5 +73,12 @@ describe("HTTP errors", () => {
     respondWith([bytes(JSON.stringify({ detail: [{ msg: "field required" }] }))], { status: 422 });
 
     await expect(collect(streamTextAnswer(QUESTION))).rejects.toThrow("Request failed (422)");
+  });
+
+  it("treats nothing left to practise as a result, not a failure", async () => {
+    const detail = "The next review is due on 2 January.";
+    respondWith([bytes(JSON.stringify({ detail }))], { status: 409 });
+
+    expect(await getPractiseQuestion("git", null)).toEqual({ nothingDue: detail });
   });
 });

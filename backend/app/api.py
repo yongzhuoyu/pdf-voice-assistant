@@ -3,7 +3,7 @@
 Routes are plain `def` because they make blocking calls: FastAPI runs each one
 in a thread pool, so a slow question does not hold up other requests.
 
-/transcribe and /speak are in speech_api.py.
+Practise mode is in practise_api.py; /transcribe and /speak are in speech_api.py.
 """
 
 from __future__ import annotations
@@ -26,10 +26,11 @@ from pydantic import BaseModel, Json
 from pypdf import PdfReader
 from starlette.background import BackgroundTask
 
-from app import config, library, speech_api, voice
+from app import config, library, practise_api, speech_api, voice
 from app.answerer import Answer, generate_answer, stream_answer
 from app.embedder import EmbeddingError
 from app.followup import Turn, standalone_question
+from app.grading import PractiseError
 from app.retriever import Retriever, get_reranker
 from app.speech_api import transcribe_upload
 from app.store import display_title
@@ -114,11 +115,13 @@ def missing_key_error(request: Request, exc: config.MissingKeyError):
     return JSONResponse(status_code=503, content={"detail": _error_detail(exc)})
 
 
+@app.exception_handler(PractiseError)
 @app.exception_handler(voice.VoiceError)
-def readable_error(request: Request, exc: voice.VoiceError):
+def readable_error(request: Request, exc: PractiseError | voice.VoiceError):
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
 
 
+app.include_router(practise_api.router)
 app.include_router(speech_api.router)
 
 
