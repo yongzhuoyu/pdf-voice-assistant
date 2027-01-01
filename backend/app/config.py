@@ -1,32 +1,20 @@
-"""
-Central config for the RAG pipeline.
+"""Every model name, limit and tuning knob, plus the API keys from backend/.env."""
 
-Keeps every tunable knob and the API-key loading in one place, so the rest of
-the code reads like plain application logic instead of sprinkling `os.getenv`
-and magic numbers everywhere. Think of this as the project's `.env`-backed
-settings object, like a config file in an Express app.
-"""
-
+import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-import os
 
-# Load backend/.env into the environment (no-op if the file is absent).
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BACKEND_DIR / ".env")
+load_dotenv(BACKEND_DIR / ".env")  # does nothing if the file is absent
 
-# --- Paths ---
-# DATA_DIR is the backend's runtime working directory (vector store, per-document
-# indexes) — all machine-generated and gitignored. Demo/test PDFs live in the
-# top-level samples/ folder, the single place a human adds books from.
+# --- Paths (generated at run time and gitignored) ---
 DATA_DIR = BACKEND_DIR / "data"
-CHROMA_DIR = DATA_DIR / "chroma"  # gitignored; created on first index
+CHROMA_DIR = DATA_DIR / "chroma"
 
-# --- Document ---
-# Upload limits — guard against a runaway indexing job on an enormous PDF.
-MAX_UPLOAD_MB = 50       # reject files larger than this
-MAX_UPLOAD_PAGES = 600   # reject books with more pages than this
+# --- Limits ---
+MAX_UPLOAD_MB = 50
+MAX_UPLOAD_PAGES = 600   # every page costs Claude calls to index
 MAX_AUDIO_MB = 10        # a spoken question is well under 1 MB
 
 # Seconds to wait for Claude or Gemini while a reader waits for an answer.
@@ -38,18 +26,15 @@ DEEPGRAM_API_KEY = os.getenv("DEEPGRAM_API_KEY")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 # --- Models ---
-# Writes the cited answer. Any thinking it does first counts towards
-# the token limit, so leave plenty of room above the answer itself.
+# Writes the cited answer. Its thinking counts towards the token limit, so leave
+# plenty of room above the answer itself.
 ANSWER_MODEL = "claude-opus-5-6"
 ANSWER_MAX_TOKENS = 4096
-# Cheaper/faster model for the per-chunk contextualization step (runs once per
-# chunk at index time, so cost adds up — use a small model + prompt caching).
+# Writes the context sentences, one call per child chunk, so use a cheap model.
+# Also writes the starter questions.
 CONTEXT_MODEL = "claude-haiku-4-5"
-# How many contextualization calls to run concurrently. The per-chunk calls are
-# independent, so we fan them out to cut indexing time ~15x vs sequential. Tuned
-# below the API rate limit; raise if you have higher limits.
-CONTEXT_CONCURRENCY = 25
-# Local cross-encoder reranker (no per-query API cost).
+CONTEXT_CONCURRENCY = 25  # calls at once; raise it if your rate limit allows
+# Reranks the candidates. Runs locally, so it costs nothing per question.
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
 # --- Embeddings (meaning search) ---
@@ -60,19 +45,18 @@ LOCAL_EMBED_MODEL = "all-MiniLM-L6-v2"
 EMBED_MODEL = os.getenv("EMBED_MODEL", "gemini-embedding-001")
 
 # --- Voice (Deepgram) ---
-# ASR: Nova is Deepgram's most accurate general model. TTS: Aura voice.
-ASR_MODEL = "nova-2"
-TTS_MODEL = "aura-asteria-en"  # natural female English voice; swappable
+ASR_MODEL = "nova-2"           # speech to text
+TTS_MODEL = "aura-asteria-en"  # text to speech
 
 # --- Chunking (parent-child) ---
-CHILD_CHUNK_TOKENS = 300   # small chunks: precise matching for retrieval
-PARENT_CHUNK_TOKENS = 1200  # larger span fed to the LLM for context
+CHILD_CHUNK_TOKENS = 300    # small, so a search match is precise
+PARENT_CHUNK_TOKENS = 1200  # larger, so the answer model sees the surroundings
 
 # --- Retrieval ---
 DENSE_TOP_K = 20   # candidates from vector search
 BM25_TOP_K = 20    # candidates from lexical search
-RRF_K = 60         # Reciprocal Rank Fusion constant (standard default)
-FINAL_TOP_K = 5    # passages handed to the answer model after reranking
+RRF_K = 60         # Reciprocal Rank Fusion constant; 60 is the usual value
+FINAL_TOP_K = 5    # passages handed to the answer model
 
 
 class MissingKeyError(RuntimeError):
@@ -80,7 +64,7 @@ class MissingKeyError(RuntimeError):
 
 
 def require_anthropic_key() -> str:
-    """Return the key or raise a clear error telling the user how to fix it."""
+    """The Anthropic key; raises MissingKeyError if it is not set."""
     if not ANTHROPIC_API_KEY:
         raise MissingKeyError(
             "ANTHROPIC_API_KEY is not set. Add it to backend/.env "
@@ -90,7 +74,7 @@ def require_anthropic_key() -> str:
 
 
 def require_deepgram_key() -> str:
-    """Return the Deepgram key or raise a clear error explaining how to fix it."""
+    """The Deepgram key; raises MissingKeyError if it is not set."""
     if not DEEPGRAM_API_KEY:
         raise MissingKeyError(
             "DEEPGRAM_API_KEY is not set. Add it to backend/.env "
@@ -100,7 +84,7 @@ def require_deepgram_key() -> str:
 
 
 def require_gemini_key() -> str:
-    """Return the Gemini key or raise a clear error explaining how to fix it."""
+    """The Gemini key; raises MissingKeyError if it is not set."""
     if not GEMINI_API_KEY:
         raise MissingKeyError(
             "GEMINI_API_KEY is not set. Add it to backend/.env "

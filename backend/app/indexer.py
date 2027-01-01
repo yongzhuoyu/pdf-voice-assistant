@@ -1,24 +1,9 @@
-"""
-Indexer — builds the two search indexes the hybrid retriever fuses.
-
-Why two indexes, not one:
-  - DENSE (vector) search matches on *meaning*. "Did the king confess?" finds a
-    passage about admitting to an affair even with no shared words. Great for
-    paraphrase, weak on exact names/IDs.
-  - BM25 (lexical) search matches on *words*. It nails rare proper nouns and
-    exact phrases ("Irene Adler", "Boscombe Valley") that a dense model may
-    blur. Weak on paraphrase.
-
-They fail in opposite ways, so fusing them (done in retriever.py) beats either
-alone. Both index the CONTEXTUALIZED text (situating sentence + chunk) so the
-Contextual Retrieval benefit applies to both halves.
-
-Chroma runs locally and persists to disk (no server). It only stores and
-compares vectors; embedder.py produces them.
-"""
+"""Makes each book searchable in two ways: by meaning (vectors in Chroma) and by
+keyword (BM25). retriever.py combines the two (ADR 0004)."""
 
 from __future__ import annotations
 
+import re
 import threading
 
 import chromadb
@@ -30,7 +15,6 @@ from app.contextualizer import embedding_text
 from app.embedder import Embedder, OnProgress, get_embedder
 
 _DEFAULT_COLLECTION = "default_children"
-
 
 _client_lock = threading.Lock()
 _clients: dict[str, chromadb.ClientAPI] = {}
@@ -62,33 +46,30 @@ def _collection_name(document_id: str | None) -> str:
 
 
 def _tokenize(text: str) -> list[str]:
-    """Simple lowercase word tokenizer for BM25."""
-    import re
     return re.findall(r"[a-z0-9']+", text.lower())
 
 
 class HybridIndex:
-    """Holds the dense (Chroma) collection and the in-memory BM25 index."""
+    """One book's two search indexes: Chroma on disk, BM25 in memory."""
 
     def __init__(self, children: list[ChildChunk], document_id: str | None = None):
         self.children = children
         self.document_id = document_id
         self._collection_name = _collection_name(document_id)
         self.by_id = {c.id: c for c in children}
-        # BM25 over the contextualized text, in child order.
+        # BM25 knows passages only by position, so keep their ids in the same order.
         self._bm25_ids = [c.id for c in children]
         self._bm25 = BM25Okapi([_tokenize(embedding_text(c)) for c in children])
-        # Both set in build_dense()/load_dense().
+        # Set by build_dense() or load_dense().
         self._collection = None
         self._embedder: Embedder | None = None
 
-    # --- dense (Chroma) ---
     def build_dense(self, on_progress: OnProgress | None = None) -> None:
         self._embedder = get_embedder(config.EMBED_MODEL)
         documents = [embedding_text(c) for c in self.children]
         vectors = self._embedder.embed_passages(documents, on_progress)
         client = chroma_client()
-        # Fresh collection each build so re-indexing is idempotent.
+        # Replace any earlier index, now that the new vectors are safely in hand.
         try:
             client.delete_collection(self._collection_name)
         except Exception:
@@ -118,16 +99,17 @@ class HybridIndex:
         # the model that built this index.
         self._embedder = get_embedder(_model_of(self._collection))
 
-    # --- queries (used by retriever.py) ---
     def dense_search(self, query: str, k: int) -> list[tuple[str, float]]:
+        """The k passages closest in meaning, as (id, similarity), best first."""
         res = self._collection.query(
             query_embeddings=[self._embedder.embed_question(query)], n_results=k)
         ids = res["ids"][0]
         dists = res["distances"][0]
-        # Return (id, similarity) — cosine distance → similarity.
+        # Chroma returns distance, where 0 means identical.
         return [(i, 1.0 - d) for i, d in zip(ids, dists)]
 
     def bm25_search(self, query: str, k: int) -> list[tuple[str, float]]:
+        """Up to k passages sharing words with the query, as (id, score), best first."""
         scores = self._bm25.get_scores(_tokenize(query))
         # A zero score means no shared word. Keeping those would fill the list
         # with arbitrary passages, which rank fusion would then reward.
@@ -138,12 +120,14 @@ class HybridIndex:
 def build_index(
     chunked: ChunkedBook, document_id: str | None = None, on_progress: OnProgress | None = None
 ) -> HybridIndex:
+    """Embed every passage and save the vectors. Slow, and calls Gemini."""
     idx = HybridIndex(chunked.children, document_id=document_id)
     idx.build_dense(on_progress)
     return idx
 
 
 def load_index(chunked: ChunkedBook, document_id: str | None = None) -> HybridIndex:
+    """Open an index built earlier."""
     idx = HybridIndex(chunked.children, document_id=document_id)
     idx.load_dense()
     return idx
