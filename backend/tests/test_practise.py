@@ -194,8 +194,7 @@ def test_gaps_grow_while_answers_are_right_and_restart_when_wrong(client, monkey
 
 
 def _spot(due, box=1, confident_error=False):
-    return weak_spots.Spot(box=box, due=due, verdict="partial", confident=False,
-                           confident_error=confident_error)
+    return weak_spots.Spot(box=box, due=due, confident_error=confident_error)
 
 
 def test_due_passages_come_first_then_unseen_ones(client, chunked):
@@ -252,11 +251,9 @@ def test_disputing_a_verdict_counts_the_answer_as_right(client, monkeypatch):
     answer(client, question_id, confident=True)
     assert only_spot().box == 1
 
-    assert client.post("/practise/override", json=dispute).json() == {
-        "verdict": "correct", "due": "2027-01-07"}
+    assert client.post("/practise/override", json=dispute).status_code == 204
     spot = only_spot()
-    assert (spot.box, spot.verdict, spot.overridden, spot.confident_error) == (
-        2, "correct", True, False)
+    assert (spot.box, spot.due, spot.confident_error) == (2, "2027-01-07", False)
     assert client.post("/practise/override", json=dispute).status_code == 409  # only once
 
 
@@ -279,10 +276,7 @@ def test_chapters_count_practised_and_due_passages(client, monkeypatch, chunked)
 
 
 def test_removing_a_book_removes_its_practice_history(client, monkeypatch, tmp_path):
-    class Chroma:
-        def delete_collection(self, name): pass
-
-    monkeypatch.setattr(library, "chroma_client", Chroma)
+    monkeypatch.setattr(library, "delete_index", lambda doc_id: None)
     grades(monkeypatch, RIGHT, RIGHT)
     answer(client, ask(client)["question_id"])
     still_open = ask(client)["question_id"]
@@ -293,8 +287,7 @@ def test_removing_a_book_removes_its_practice_history(client, monkeypatch, tmp_p
     assert answer(client, still_open).status_code == 404
 
     # Removed while an answer was being graded: saving must not bring the folder back.
-    weak_spots.save_result(DOC, "ch01-p01-c01", box=1, verdict="partial", confident=False,
-                           confident_error=False, question="Why?")
+    weak_spots.save_result(DOC, "ch01-p01-c01", box=1, confident_error=False, question="Why?")
     assert not (tmp_path / DOC).exists()
 
 

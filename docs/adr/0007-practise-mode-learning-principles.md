@@ -40,6 +40,8 @@ and the box the passage is in. That is what makes principle 5 possible: any
 number of different questions can be generated for one passage, and the
 schedule tracks the passage. It is stored as JSON alongside the existing
 document registry; no database is added unless a real query needs one.
+*(Update, 2027-01-01: only what the schedule uses is kept: the box, the due date,
+whether the learner was sure of a wrong answer, and the questions already asked.)*
 
 ## Consequences
 

@@ -53,4 +53,4 @@ in Python?". Both the search and Opus then get only the rewritten question.
   checks for that; `searched_for` lets the reader notice.
 - "Say that more simply" becomes a fresh question about the same topic. Opus
   cannot shorten its last answer, because it does not see it.
-- `/voice` does not take history; `/ask` and both streamed routes do.
+- Both question routes, `/ask/stream` and `/voice/stream`, take the history.

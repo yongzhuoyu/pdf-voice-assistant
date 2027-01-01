@@ -22,7 +22,7 @@ can check.
 
 | Mode | What happens | Status |
 |---|---|---|
-| **Ask** | You ask a question by voice or text. The app finds the relevant passages and answers only from them, citing chapter and page. If the book doesn't cover it, it says so instead of guessing. The answer is read aloud while it is still being written, and you can ask follow-ups. | Working |
+| **Ask** | You ask a question by voice or text. The app finds the relevant passages and answers only from them, citing chapter and page. If the book doesn't cover it, it says so instead of guessing. Ask by voice and the answer is read aloud while it is still being written. You can ask follow-ups. | Working |
 | **Practise** | The app asks you a question about a chapter. You answer out loud or by typing. It checks your answer against the passage, gives a hint and a second try, then shows what you got right, what you missed, and the page to read. Passages you got wrong come back sooner. | Working |
 
 ---

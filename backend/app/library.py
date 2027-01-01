@@ -24,9 +24,9 @@ from app import config
 from app.chunker import ChunkedBook, chunk_book
 from app.contextualizer import contextualize
 from app.embedder import get_embedder
-from app.indexer import build_index, chroma_client, load_index
+from app.indexer import HybridIndex, build_index, delete_index, load_index
 from app.parser import ParsedBook, parse_pdf
-from app.store import document_info, load_chunks, save_chunks
+from app.store import load_chunks, save_chunks, write_json
 from app.suggestions import generate_starter_questions
 
 _log = logging.getLogger(__name__)
@@ -77,11 +77,7 @@ def _load_registry() -> dict[str, DocumentRecord]:
 
 def _save_registry(reg: dict[str, DocumentRecord]) -> None:
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
-    serializable = {k: vars(v) for k, v in reg.items()}
-    # Write a temporary file, then swap it in: a crash can't leave half a file.
-    tmp = REGISTRY_PATH.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(serializable, indent=2), encoding="utf-8")
-    tmp.replace(REGISTRY_PATH)
+    write_json(REGISTRY_PATH, {k: vars(v) for k, v in reg.items()})
 
 
 def list_documents() -> list[DocumentRecord]:
@@ -103,7 +99,6 @@ def update_record(doc_id: str, **changes) -> None:
             return
         for k, v in changes.items():
             setattr(rec, k, v)
-        reg[doc_id] = rec
         _save_registry(reg)
 
 
@@ -123,17 +118,12 @@ def delete_document(doc_id: str) -> bool:
             return False
         del reg[doc_id]
         _save_registry(reg)
-    try:
-        chroma_client().delete_collection(f"doc_{doc_id}")
-    except Exception:  # a book that failed early has no collection
-        pass
-    ddir = _doc_dir(doc_id)
-    if ddir.exists():
-        shutil.rmtree(ddir, ignore_errors=True)
+    delete_index(doc_id)
+    shutil.rmtree(_doc_dir(doc_id), ignore_errors=True)
     return True
 
 
-def create_document(pdf_bytes: bytes, filename: str, title: str | None = None) -> str:
+def create_document(pdf_bytes: bytes, filename: str) -> str:
     """Save a PDF and register it; returns its id. build_document() indexes it.
 
     A PDF whose indexing failed before keeps its id, so the retry can reuse the
@@ -157,7 +147,7 @@ def create_document(pdf_bytes: bytes, filename: str, title: str | None = None) -
         reg = _load_registry()
         reg[doc_id] = DocumentRecord(
             id=doc_id,
-            title=title or nice_name or "Untitled Document",
+            title=nice_name or "Untitled Document",
             status=STATUS_INDEXING,
             stage="queued",
             content_hash=content_hash,
@@ -170,35 +160,28 @@ def create_document(pdf_bytes: bytes, filename: str, title: str | None = None) -
 _indexing_slot = threading.Lock()
 
 
-def build_document(doc_id: str, on_progress: Callable[[str, float], None] | None = None) -> None:
+def build_document(doc_id: str) -> None:
     """Index a document, waiting for any other book to finish first.
 
     Slow, so run it in a background thread. Errors are not raised: the record is
     marked failed, with the message.
     """
     with _indexing_slot:
-        _build_document(doc_id, on_progress)
+        _build_document(doc_id)
 
 
-def _build_document(doc_id: str, on_progress: Callable[[str, float], None] | None) -> None:
+def _build_document(doc_id: str) -> None:
     ddir = _doc_dir(doc_id)
-    pdf_path = ddir / "source.pdf"
 
     def progress(stage: str, frac: float):
         update_record(doc_id, stage=stage, progress=round(frac, 3))
-        if on_progress:
-            on_progress(stage, frac)
-
-    # The file is now called source.pdf, so its name can't supply a title.
-    rec = get_document(doc_id)
-    fallback_title = rec.title if rec else None
 
     # Readers see the stage names, so keep them free of jargon.
     try:
         progress("Reading the book", 0.05)
         # A missing or wrong key should fail now, not after the paid Claude calls.
         get_embedder(config.EMBED_MODEL).embed_question("test")
-        book = parse_pdf(pdf_path, fallback_title=fallback_title)
+        book = parse_pdf(ddir / "source.pdf")
 
         progress("Reading the book", 0.15)
         chunked = chunk_book(book)
@@ -215,18 +198,16 @@ def _build_document(doc_id: str, on_progress: Callable[[str, float], None] | Non
         progress("Preparing search", 0.9)
         build_index(chunked, document_id=doc_id, on_progress=on_embedded)
 
-        questions = generate_starter_questions(book.title, chunked)
-
-        info = document_info_for(doc_id, chunked, book.title, book.n_pages)
+        title = book.title or get_document(doc_id).title
         update_record(
             doc_id,
             status=STATUS_READY,
             stage="ready",
             progress=1.0,
-            title=book.title,
-            n_chapters=info["n_chapters"],
-            n_pages=info["n_pages"],
-            questions=questions,
+            title=title,
+            n_chapters=len(book.chapters),
+            n_pages=book.n_pages,
+            questions=generate_starter_questions(title, chunked),
         )
     except Exception as e:  # noqa: BLE001 — show any failure to the user
         _log.exception("Indexing %s failed", doc_id)
@@ -251,19 +232,11 @@ def recover_orphaned_jobs() -> None:
             _save_registry(reg)
 
 
-def load_document(doc_id: str):
+def load_document(doc_id: str) -> tuple[ChunkedBook, HybridIndex]:
     """A ready document's chunks and search index."""
     chunked = load_chunks(_doc_dir(doc_id) / "chunks.json")
     index = load_index(chunked, document_id=doc_id)
     return chunked, index
-
-
-def document_info_for(doc_id: str, chunked, title: str, n_pages: int) -> dict:
-    """A document's title, chapters and page count."""
-    info = document_info(chunked)
-    info["title"] = title
-    info["n_pages"] = n_pages
-    return info
 
 
 def _restore_saved_contexts(chunked: ChunkedBook, path: Path) -> None:
@@ -293,6 +266,6 @@ def _contextualize_and_save(
 
     try:
         # Saving after each chapter limits what a server restart can lose.
-        contextualize(book, chunked, progress=False, on_chunk=on_chunk, on_chapter=save)
+        contextualize(book, chunked, on_chunk=on_chunk, on_chapter=save)
     finally:
         save()  # a chapter that failed part-way has finished sentences too

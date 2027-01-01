@@ -8,7 +8,6 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
 import anthropic
-from anthropic.types import Usage
 
 from app import config
 from app.chunker import ChildChunk, ChunkedBook
@@ -26,7 +25,7 @@ _SYSTEM = (
 
 def _context_for_chunk(
     client: anthropic.Anthropic, chapter_title: str, chapter_text: str, chunk_text: str
-) -> tuple[str, Usage]:
+) -> str:
     resp = client.messages.create(
         model=config.CONTEXT_MODEL,
         max_tokens=80,
@@ -47,18 +46,16 @@ def _context_for_chunk(
             ],
         }],
     )
-    text = next((b.text for b in resp.content if b.type == "text"), "")
-    return text.strip(), resp.usage
+    return next((b.text for b in resp.content if b.type == "text"), "").strip()
 
 
 def contextualize(
     book: ParsedBook,
     chunked: ChunkedBook,
     *,
-    progress: bool = True,
     on_chunk: Callable[[int, int], None] | None = None,
     on_chapter: Callable[[], None] | None = None,
-) -> ChunkedBook:
+) -> None:
     """Fill in `child.context` for every child chunk that has none, in place.
 
     If a call fails for good, the error is raised once the calls already running
@@ -66,7 +63,6 @@ def contextualize(
 
     `on_chunk(done, total)` is called after each one, from worker threads.
     `on_chapter()` is called after each chapter, when no call is running.
-    `progress` prints running token counts, which show whether caching works.
     """
     # One call that fails for good stops the whole book, so outlast a rate limit
     # (the SDK backs off between retries; its default is 2).
@@ -80,27 +76,20 @@ def contextualize(
         by_chapter.setdefault(c.chapter_index, []).append(c)
 
     total = len(chunked.children)
-    counters = {"done": total - len(missing), "cache_read": 0, "cache_write": 0, "uncached": 0}
+    done = total - len(missing)
     lock = threading.Lock()
 
     def run_one(child: ChildChunk) -> None:
-        child.context, usage = _context_for_chunk(
+        nonlocal done
+        child.context = _context_for_chunk(
             client, chapter_title[child.chapter_index],
             chapter_text[child.chapter_index], child.text
         )
         with lock:
-            counters["done"] += 1
-            counters["cache_read"] += usage.cache_read_input_tokens or 0
-            counters["cache_write"] += usage.cache_creation_input_tokens or 0
-            counters["uncached"] += usage.input_tokens or 0
-            done = counters["done"]
+            done += 1
+            finished = done
         if on_chunk:
-            on_chunk(done, total)
-        if progress and (done % 25 == 0 or done == total):
-            print(f"  contextualized {done}/{total}  "
-                  f"(cache_read={counters['cache_read']} "
-                  f"cache_write={counters['cache_write']} "
-                  f"uncached={counters['uncached']})")
+            on_chunk(finished, total)
 
     # A cached chapter is readable only once the first response has started, so
     # send one excerpt alone before the rest or they would all pay full price.
@@ -111,8 +100,6 @@ def contextualize(
             list(pool.map(run_one, rest))  # list() waits, and raises any error
             if on_chapter:
                 on_chapter()
-
-    return chunked
 
 
 def embedding_text(child: ChildChunk) -> str:

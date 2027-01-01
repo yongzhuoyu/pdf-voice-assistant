@@ -15,11 +15,11 @@ import uvicorn
 from fastapi.testclient import TestClient
 
 from app import answerer, api, followup, voice
-from app.retriever import RetrievedPassage
+from app.chunker import ParentChunk
 
 # "one two" is on page 4, "three four" on 5 (0-based).
-PASSAGE = RetrievedPassage(
-    parent_id="ch02-p01", chapter_number="2", chapter_title="Branching",
+PASSAGE = ParentChunk(
+    id="ch02-p01", chapter_index=2, chapter_number="2", chapter_title="Branching",
     start_page=4, end_page=5, text="one two three four",
     page_breaks=[(0, 4), (8, 5)],
 )
@@ -82,18 +82,6 @@ class FakeClaude(httpx2.SyncByteStream):
             "usage": {"output_tokens": 9}}
         yield "message_stop", {}
 
-    def whole_message(self) -> dict:
-        """The same reply without streaming."""
-        return {
-            "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6",
-            "stop_reason": self.stop_reason, "stop_sequence": None,
-            "usage": {"input_tokens": 1, "output_tokens": 9},
-            "content": [
-                {"type": "text", "text": "".join(pieces), "citations": citations or None}
-                for pieces, citations in self.blocks],
-        }
-
-
 @pytest.fixture
 def use_claude(monkeypatch):
     """Answer every Claude request with the given reply, or HTTP error status."""
@@ -103,10 +91,8 @@ def use_claude(monkeypatch):
         def respond(request: httpx2.Request) -> httpx2.Response:
             if isinstance(reply, int):
                 return httpx2.Response(reply, json={"error": {"message": "no"}})
-            if json.loads(request.content).get("stream"):
-                return httpx2.Response(
-                    200, headers={"content-type": "text/event-stream"}, stream=reply)
-            return httpx2.Response(200, json=reply.whole_message())
+            return httpx2.Response(
+                200, headers={"content-type": "text/event-stream"}, stream=reply)
 
         http_client = httpx2.Client(transport=httpx2.MockTransport(respond))
         monkeypatch.setattr(answerer, "_client", lambda: real_client(
@@ -128,19 +114,27 @@ def searches(monkeypatch):
     monkeypatch.setattr(api, "get_reranker", lambda: None)
     monkeypatch.setattr(api.library, "recover_orphaned_jobs", lambda: None)
     monkeypatch.setattr(api.RetrieverCache, "get",
-                        lambda self, doc_id: (SimpleNamespace(retrieve=retrieve), None, None))
+                        lambda self, doc_id: (SimpleNamespace(retrieve=retrieve), None))
     return questions
 
 
 @pytest.fixture
 def client(searches, monkeypatch):
     monkeypatch.setattr(voice, "synthesize", lambda text: text.encode())
+    monkeypatch.setattr(voice, "transcribe", lambda *a, **k: "Why?")
     with TestClient(api.app) as client:
         yield client
 
 
 def ask(client, **body) -> list[dict]:
     response = client.post("/ask/stream", json={"question": "Why?", "doc_id": "book", **body})
+    assert response.status_code == 200
+    return [json.loads(line) for line in response.text.splitlines()]
+
+
+def ask_aloud(client) -> list[dict]:
+    response = client.post("/voice/stream", data={"doc_id": "book"},
+                           files={"audio": ("q.webm", b"audio")})
     assert response.status_code == 200
     return [json.loads(line) for line in response.text.splitlines()]
 
@@ -171,13 +165,11 @@ def test_text_that_only_looks_like_a_tag_is_kept():
     assert "".join(answerer._without_tag(["[AN", "Y] option"])) == "[ANY] option"
 
 
-def test_streamed_answer_equals_the_whole_answer(use_claude):
+def test_the_finished_answer_matches_the_pieces_and_has_the_citations(use_claude):
     use_claude(FakeClaude())
-    *pieces, streamed = answerer.stream_answer("Why?", [PASSAGE])
-    whole = answerer.generate_answer("Why?", [PASSAGE])
-    assert streamed == whole
-    assert "".join(pieces) == whole.text == ANSWER
-    assert [(c.quoted_text, c.start_page) for c in streamed.citations] == [("three four", 5)]
+    *pieces, answer = answerer.stream_answer("Why?", [PASSAGE])
+    assert "".join(pieces) == answer.text == ANSWER
+    assert [(c.quoted_text, c.start_page) for c in answer.citations] == [("three four", 5)]
 
 
 def test_no_passages_needs_no_call_to_claude(use_claude):
@@ -211,19 +203,9 @@ def test_typed_question_gets_text_then_done(client, use_claude):
                        "chapter_title": "Branching", "start_page": 6, "end_page": 6}]}
 
 
-def test_ask_and_its_stream_give_the_same_answer(client, use_claude):
+def test_spoken_question_gets_transcript_text_audio_and_done(client, use_claude):
     use_claude(FakeClaude())
-    whole = client.post("/ask", json={"question": "Why?", "doc_id": "book"}).json()
-    assert whole.pop("searched_for") is None
-    assert ask(client)[-1] == {"type": "done", **whole}
-
-
-def test_spoken_question_gets_transcript_text_audio_and_done(client, use_claude, monkeypatch):
-    use_claude(FakeClaude())
-    monkeypatch.setattr(voice, "transcribe", lambda *a, **k: "Why?")
-    response = client.post("/voice/stream", data={"doc_id": "book"},
-                           files={"audio": ("q.webm", b"audio")})
-    events = [json.loads(line) for line in response.text.splitlines()]
+    events = ask_aloud(client)
     assert events[0] == {"type": "transcript", "text": "Why?"}
     assert events[1]["type"] == "text"
     assert events[-1]["type"] == "done"
@@ -232,7 +214,7 @@ def test_spoken_question_gets_transcript_text_audio_and_done(client, use_claude,
 
 def test_speech_starts_before_the_answer_is_finished(client, use_claude):
     use_claude(FakeClaude(pause=0.05))
-    types = [e["type"] for e in ask(client, speak=True)]
+    types = [e["type"] for e in ask_aloud(client)]
     assert types.index("audio") < len(types) - 1 - types[::-1].index("text")
 
 
@@ -249,7 +231,7 @@ def test_audio_keeps_its_order_when_a_later_sentence_is_ready_first(
 
     use_claude(FakeClaude())
     monkeypatch.setattr(voice, "synthesize", synthesize)
-    events = ask(client, speak=True)
+    events = ask_aloud(client)
     assert [e["index"] for e in events if e["type"] == "audio"] == [0, 1]
     assert spoken(events) == ["The third word is three.", "After it comes the word four."]
 
@@ -260,7 +242,7 @@ def test_speech_failure_is_reported_once_and_keeps_the_text(client, use_claude, 
 
     use_claude(FakeClaude())
     monkeypatch.setattr(voice, "synthesize", no_speech)
-    events = ask(client, speak=True)
+    events = ask_aloud(client)
     assert [e for e in events if e["type"].startswith("audio")] == [
         {"type": "audio_error", "detail": "Could not reach Deepgram."}]
     assert text_of(events) == ANSWER
@@ -291,15 +273,14 @@ def test_bad_requests_keep_their_http_status(client, monkeypatch):
     def post_voice(audio=b"audio", **data):
         return client.post("/voice/stream", data=data, files={"audio": ("q.webm", audio)}).status_code
 
-    assert client.post("/ask/stream", json={"question": " "}).status_code == 400
+    blank = {"question": " ", "doc_id": "book"}
+    assert client.post("/ask/stream", json=blank).status_code == 400
     assert post_voice(audio=b"", doc_id="book") == 400
     assert post_voice(doc_id="book", history="not json") == 422
     monkeypatch.setattr(voice, "transcribe", lambda *a, **k: "")
     assert post_voice(doc_id="book") == 422
     monkeypatch.setattr(voice, "transcribe", unreachable)
     assert post_voice(doc_id="book") == 503
-    monkeypatch.setattr(api.library, "list_documents", lambda: [])
-    assert post_voice() == 409
 
 
 # --- Disconnecting ---
@@ -327,8 +308,9 @@ def test_hanging_up_stops_claude_and_the_speech(server_url, use_claude, monkeypa
     sentences = [f"This is sentence number {n}. " for n in range(500)]
     claude = use_claude(FakeClaude([(["[ANSWERED] ", *sentences], [])], pause=0.01))
     monkeypatch.setattr(voice, "synthesize", slow_synthesize)
-    with httpx.stream("POST", f"{server_url}/ask/stream",
-                      json={"question": "Why?", "doc_id": "book", "speak": True}) as response:
+    monkeypatch.setattr(voice, "transcribe", lambda *a, **k: "Why?")
+    with httpx.stream("POST", f"{server_url}/voice/stream", data={"doc_id": "book"},
+                      files={"audio": ("q.webm", b"audio")}) as response:
         lines = response.iter_lines()
         for _ in range(60):  # long enough for sentences to queue up for speech
             next(lines)
@@ -360,15 +342,13 @@ def test_rewritten_question_is_reported_searched_for_and_answered(
 
     body = {"question": "And tuples?", "history": HISTORY}
     assert ask(client, **body)[0] == {"type": "searched_for", "text": "What is a tuple?"}
-    whole = client.post("/ask", json={"doc_id": "book", **body}).json()
-    assert whole["searched_for"] == "What is a tuple?"
 
-    assert searches == ["What is a tuple?"] * 2
-    for request in asked:
-        *documents, question = request["messages"][0]["content"]
-        assert question["text"] == "Question: What is a tuple?"
-        assert [d["source"]["data"] for d in documents] == [PASSAGE.text]
-        assert "A sequence." not in json.dumps(request)  # history is not a source
+    assert searches == ["What is a tuple?"]
+    [request] = asked
+    *documents, question = request["messages"][0]["content"]
+    assert question["text"] == "Question: What is a tuple?"
+    assert [d["source"]["data"] for d in documents] == [PASSAGE.text]
+    assert "A sequence." not in json.dumps(request)  # history is not a source
 
 
 def test_voice_history_reaches_the_rewrite(client, use_claude, monkeypatch):

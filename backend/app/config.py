@@ -78,29 +78,21 @@ class MissingKeyError(RuntimeError):
 
 def require_anthropic_key() -> str:
     """The Anthropic key; raises MissingKeyError if it is not set."""
-    if not ANTHROPIC_API_KEY:
-        raise MissingKeyError(
-            "ANTHROPIC_API_KEY is not set. Add it to backend/.env "
-            "(see .env.example). Get a key at https://console.anthropic.com/."
-        )
-    return ANTHROPIC_API_KEY
+    return _require("ANTHROPIC_API_KEY", ANTHROPIC_API_KEY, "https://console.anthropic.com/")
 
 
 def require_deepgram_key() -> str:
     """The Deepgram key; raises MissingKeyError if it is not set."""
-    if not DEEPGRAM_API_KEY:
-        raise MissingKeyError(
-            "DEEPGRAM_API_KEY is not set. Add it to backend/.env "
-            "(see .env.example). Get a key at https://console.deepgram.com/."
-        )
-    return DEEPGRAM_API_KEY
+    return _require("DEEPGRAM_API_KEY", DEEPGRAM_API_KEY, "https://console.deepgram.com/")
 
 
 def require_gemini_key() -> str:
     """The Gemini key; raises MissingKeyError if it is not set."""
-    if not GEMINI_API_KEY:
-        raise MissingKeyError(
-            "GEMINI_API_KEY is not set. Add it to backend/.env "
-            "(see .env.example). Get a key at https://aistudio.google.com/apikey."
-        )
-    return GEMINI_API_KEY
+    return _require("GEMINI_API_KEY", GEMINI_API_KEY, "https://aistudio.google.com/apikey")
+
+
+def _require(name: str, key: str | None, url: str) -> str:
+    if not key:
+        raise MissingKeyError(f"{name} is not set. Add it to backend/.env "
+                              f"(see .env.example). Get a key at {url}.")
+    return key

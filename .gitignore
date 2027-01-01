@@ -10,12 +10,8 @@ __pycache__/
 *.env
 !.env.example
 
-# Vector store / generated indexes (rebuilt automatically when a book is uploaded)
-backend/data/chroma/
-backend/data/*.index
-# uploaded books + their indexes (user data)
-backend/data/docs/
-backend/storage/
+# Uploaded books and their indexes
+backend/data/
 
 # Node / frontend
 frontend/node_modules/

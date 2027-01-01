@@ -78,10 +78,8 @@ def test_retrying_a_failed_book_reuses_the_paid_context_sentences(monkeypatch, p
 def ask_claude(monkeypatch):
     """Runs the real contextualizer; the test sets `reply(excerpt)` to answer it."""
     stub = SimpleNamespace(reply=lambda excerpt: "A context sentence.")
-    usage = SimpleNamespace(input_tokens=1, cache_read_input_tokens=0,
-                            cache_creation_input_tokens=0)
     monkeypatch.setattr(contextualizer, "_context_for_chunk",
-                        lambda client, title, chapter, excerpt: (stub.reply(excerpt), usage))
+                        lambda client, title, chapter, excerpt: stub.reply(excerpt))
     monkeypatch.setattr(library.config, "ANTHROPIC_API_KEY", "test-key")
     ready_embedder = SimpleNamespace(embed_question=lambda text: [1.0])
     monkeypatch.setattr(library, "get_embedder", lambda model: ready_embedder)

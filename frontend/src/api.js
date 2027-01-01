@@ -34,7 +34,7 @@ export async function listDocuments() {
 /** Have the server load a book's index now, so the first question is quick. Never throws. */
 export async function prepareDocument(docId) {
   try {
-    await fetch(`${BASE}/document?doc_id=${encodeURIComponent(docId)}`);
+    await fetch(`${BASE}/documents/${encodeURIComponent(docId)}/open`, { method: "POST" });
   } catch {
     // Only a head start: the first question loads the index anyway.
   }
@@ -47,7 +47,7 @@ export async function getDocumentStatus(docId) {
   return res.json();
 }
 
-/** Upload a PDF; returns { id, status, duplicate? }. Indexing runs in the background. */
+/** Upload a PDF; returns { id, status }. Indexing runs in the background. */
 export async function uploadDocument(file) {
   const form = new FormData();
   form.append("file", file, file.name);
@@ -77,7 +77,7 @@ export async function deleteDocument(docId) {
 export async function* streamTextAnswer({ question, docId, history, signal }) {
   yield* streamAnswer(
     `${BASE}/ask/stream`,
-    jsonRequest({ question, doc_id: docId, history, speak: false }, signal),
+    jsonRequest({ question, doc_id: docId, history }, signal),
   );
 }
 

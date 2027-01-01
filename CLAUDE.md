@@ -41,7 +41,7 @@ Pipeline: **ASR → retrieve → grounded generation → TTS**.
 | `backend/app/suggestions.py` | Starter questions per document |
 | `backend/app/voice.py` | Deepgram Nova (ASR) + Aura (TTS) over REST; TTS behind a `Synthesizer` protocol |
 | `backend/app/library.py`, `store.py` | Document registry (atomic JSON) + per-document chunk store; background indexing threads |
-| `backend/app/api.py` | FastAPI: `/health`, `/documents` (GET/POST), `/documents/{id}` (GET/DELETE), `/document`, `/ask`, `/voice`, and `/ask/stream`, `/voice/stream` as JSON Lines (ADR 0012) |
+| `backend/app/api.py` | FastAPI: `/health`, `/documents` (GET/POST), `/documents/{id}` (GET/DELETE), `/documents/{id}/open`, and `/ask/stream`, `/voice/stream` as JSON Lines (ADR 0012) |
 | `backend/app/practise_api.py`, `speech_api.py` | `/practise/*`; `/transcribe` and `/speak` |
 | `backend/app/config.py` | Every model name, limit and tuning knob |
 | `frontend/src/` | React + Vite. `App.jsx` (shell), `views/` (Ask, Practise), `hooks/` (state and requests), `components/`, `api.js`; map in `frontend/README.md` |

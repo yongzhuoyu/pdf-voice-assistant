@@ -1,5 +1,5 @@
 """Answers a question from the retrieved passages, with citations to chapter and
-page (ADR 0005). The answer comes whole or piece by piece (ADR 0012)."""
+page (ADR 0005), piece by piece as Claude writes it (ADR 0012)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import anthropic
 from anthropic.types import Message
 
 from app import config
-from app.retriever import RetrievedPassage
+from app.chunker import ParentChunk
 
 # The model starts its reply with one of these, so scope is read, not guessed.
 _IN_SCOPE_TAG = "[ANSWERED]"
@@ -53,15 +53,7 @@ class Answer:
 _NOTHING_FOUND = Answer(text="The book does not appear to cover that.", out_of_scope=True)
 
 
-def generate_answer(question: str, passages: list[RetrievedPassage]) -> Answer:
-    """The whole answer at once."""
-    client = _client()
-    if not passages:
-        return _NOTHING_FOUND
-    return _to_answer(client.messages.create(**_request(question, passages)), passages)
-
-
-def stream_answer(question: str, passages: list[RetrievedPassage]) -> Iterator[str | Answer]:
+def stream_answer(question: str, passages: list[ParentChunk]) -> Iterator[str | Answer]:
     """Yield the answer's text as it is written, then the finished Answer.
 
     The finished text is the one to keep: if Claude declines part-way, it
@@ -91,7 +83,7 @@ def _client() -> anthropic.Anthropic:
         api_key=config.require_anthropic_key(), timeout=config.ANSWER_TIMEOUT)
 
 
-def _request(question: str, passages: list[RetrievedPassage]) -> dict:
+def _request(question: str, passages: list[ParentChunk]) -> dict:
     """The Claude request: one citable document per passage, then the question."""
     documents = [
         {
@@ -111,7 +103,7 @@ def _request(question: str, passages: list[RetrievedPassage]) -> dict:
     }
 
 
-def _to_answer(message: Message, passages: list[RetrievedPassage]) -> Answer:
+def _to_answer(message: Message, passages: list[ParentChunk]) -> Answer:
     # Claude's safety checks declined; the reply may have no text to show or speak.
     if message.stop_reason == "refusal":
         return Answer(text="Sorry, I can't help with that question.")
@@ -122,18 +114,15 @@ def _to_answer(message: Message, passages: list[RetrievedPassage]) -> Answer:
         if block.type != "text":
             continue
         text_parts.append(block.text)
-        for cit in (getattr(block, "citations", None) or []):
-            idx = getattr(cit, "document_index", None)
-            if idx is None or idx >= len(passages):
-                continue
-            p = passages[idx]
-            start_page, end_page = _cited_pages(p, cit)
+        for cit in block.citations or []:
+            p = passages[cit.document_index]
             citations.append(Citation(
-                quoted_text=getattr(cit, "cited_text", ""),
+                quoted_text=cit.cited_text,
                 chapter_number=p.chapter_number,
                 chapter_title=p.chapter_title,
-                start_page=start_page,
-                end_page=end_page,
+                # The pages of the quote, not of the whole passage.
+                start_page=page_at(p.page_breaks, cit.start_char_index),
+                end_page=page_at(p.page_breaks, cit.end_char_index - 1),
             ))
 
     tag, text = _split_tag("".join(text_parts).strip())
@@ -167,7 +156,7 @@ def _without_tag(pieces: Iterable[str]) -> Iterator[str]:
             yield held
 
 
-def _source_title(p: RetrievedPassage) -> str:
+def _source_title(p: ParentChunk) -> str:
     """The passage's title as Claude sees it, with pages counted from 1."""
     chapter = f"Chapter {p.chapter_number}: {p.chapter_title}" if p.chapter_number else p.chapter_title
     if p.start_page == p.end_page:
@@ -175,16 +164,8 @@ def _source_title(p: RetrievedPassage) -> str:
     return f"{chapter}, pages {p.start_page + 1}–{p.end_page + 1}"
 
 
-def _cited_pages(p: RetrievedPassage, citation) -> tuple[int, int]:
-    """The pages (0-based) the quoted span sits on, not the whole passage's range."""
-    start = getattr(citation, "start_char_index", None)
-    end = getattr(citation, "end_char_index", None)
-    if not p.page_breaks or start is None or end is None:
-        return p.start_page, p.end_page
-    return page_at(p.page_breaks, start), page_at(p.page_breaks, max(end - 1, start))
-
-
 def page_at(page_breaks: list[tuple[int, int]], char_index: int) -> int:
+    """The page (0-based) that a character of a parent chunk is on."""
     page = page_breaks[0][1]
     for offset, break_page in page_breaks:
         if offset > char_index:

@@ -4,9 +4,9 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 from app import indexer
-from app.chunker import ChildChunk, ChunkedBook, ParentChunk
+from app.chunker import ChildChunk
 from app.indexer import HybridIndex
-from app.store import document_info
+from app.store import display_title
 
 
 def _child(i: int, text: str) -> ChildChunk:
@@ -24,13 +24,8 @@ def test_keyword_search_ignores_passages_sharing_no_word_with_the_question():
 
 
 def test_only_all_caps_titles_are_recased():
-    def shown(title: str) -> str:
-        parent = ParentChunk(id="p", chapter_index=1, chapter_number="", chapter_title=title,
-                             start_page=0, end_page=0, text="x")
-        return document_info(ChunkedBook(parents=[parent], children=[]))["chapters"][0]["title"]
-
-    assert shown("Git and Other Systems") == "Git and Other Systems"
-    assert shown("THE ENGINEER'S THUMB") == "The Engineer's Thumb"
+    assert display_title("Git and Other Systems") == "Git and Other Systems"
+    assert display_title("THE ENGINEER'S THUMB") == "The Engineer's Thumb"
 
 
 def test_many_requests_can_open_the_database_at_once(monkeypatch, tmp_path):

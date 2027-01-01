@@ -31,12 +31,15 @@ def chroma_client() -> chromadb.ClientAPI:
 
 def index_model(document_id: str) -> str:
     """The name of the embedding model that built a book's index."""
-    return _model_of(chroma_client().get_collection(_collection_name(document_id)))
+    return chroma_client().get_collection(_collection_name(document_id)).metadata["embed_model"]
 
 
-def _model_of(collection: chromadb.Collection) -> str:
-    # Indexes built before models were recorded all used the local one.
-    return (collection.metadata or {}).get("embed_model", config.LOCAL_EMBED_MODEL)
+def delete_index(document_id: str) -> None:
+    """Delete a book's vectors; does nothing if it has none."""
+    try:
+        chroma_client().delete_collection(_collection_name(document_id))
+    except NotFoundError:
+        pass
 
 
 def _collection_name(document_id: str) -> str:
@@ -52,7 +55,7 @@ class HybridIndex:
 
     def __init__(self, children: list[ChildChunk], document_id: str):
         self.children = children
-        self._collection_name = _collection_name(document_id)
+        self._document_id = document_id
         self.by_id = {c.id: c for c in children}
         # BM25 knows passages only by position, so keep their ids in the same order.
         self._bm25_ids = [c.id for c in children]
@@ -65,26 +68,21 @@ class HybridIndex:
         self._embedder = get_embedder(config.EMBED_MODEL)
         texts = [embedding_text(c) for c in self.children]
         vectors = self._embedder.embed_passages(texts, on_progress)
-        client = chroma_client()
         # Replace any earlier index, now that the new vectors are safely in hand.
-        try:
-            client.delete_collection(self._collection_name)
-        except NotFoundError:
-            pass  # the first time this book is indexed
-        coll = client.create_collection(
-            self._collection_name,
+        delete_index(self._document_id)
+        self._collection = chroma_client().create_collection(
+            _collection_name(self._document_id),
             metadata={"hnsw:space": "cosine", "embed_model": config.EMBED_MODEL},
             embedding_function=None,
         )
         # Only ids and vectors: the text and page of each passage are in chunks.json.
-        coll.add(ids=[c.id for c in self.children], embeddings=vectors)
-        self._collection = coll
+        self._collection.add(ids=[c.id for c in self.children], embeddings=vectors)
 
     def load_dense(self) -> None:
-        self._collection = chroma_client().get_collection(self._collection_name)
+        self._collection = chroma_client().get_collection(_collection_name(self._document_id))
         # Vectors from different models can't be compared, so questions must use
         # the model that built this index.
-        self._embedder = get_embedder(_model_of(self._collection))
+        self._embedder = get_embedder(self._collection.metadata["embed_model"])
 
     def dense_search(self, query: str, k: int) -> list[tuple[str, float]]:
         """The k passages closest in meaning, as (id, similarity), best first."""
@@ -106,11 +104,9 @@ class HybridIndex:
 
 def build_index(
     chunked: ChunkedBook, document_id: str, on_progress: OnProgress | None = None
-) -> HybridIndex:
+) -> None:
     """Embed every passage and save the vectors. Slow, and calls Gemini."""
-    idx = HybridIndex(chunked.children, document_id=document_id)
-    idx.build_dense(on_progress)
-    return idx
+    HybridIndex(chunked.children, document_id=document_id).build_dense(on_progress)
 
 
 def load_index(chunked: ChunkedBook, document_id: str) -> HybridIndex:

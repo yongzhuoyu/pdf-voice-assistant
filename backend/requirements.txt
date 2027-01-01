@@ -7,16 +7,15 @@ rank-bm25>=0.2.2         # BM25 lexical search (the hybrid-search other half)
 sentence-transformers>=3 # local cross-encoder reranker (no API cost per query)
 
 # --- PDF parsing ---
-pypdf>=5                 # text + per-page extraction (already used to build the test PDF)
+pypdf>=5                 # text + per-page extraction (the tests also add outlines with it)
 pdfplumber>=0.11         # per-character font sizes, for heading detection when a PDF has no outline
 fonttools>=4             # lets pypdf decode CFF Type1 fonts (used by the OpenStax book); else it warns
 
 # --- Config / plumbing ---
-python-dotenv>=1         # load ANTHROPIC_API_KEY (and later DEEPGRAM_API_KEY) from .env
+python-dotenv>=1         # load the API keys from .env
 
 # --- API + voice ---
-fastapi[standard]>=0.169  # FastAPI + uvicorn server + the `fastapi dev`/`fastapi run` CLI
-python-multipart>=0.0.9  # FastAPI file uploads (audio in)
+fastapi[standard]>=0.169  # FastAPI + uvicorn server, file uploads, the `fastapi dev`/`fastapi run` CLI
 httpx>=0.27              # Deepgram REST calls (ASR/TTS); also an anthropic dep
 
 # --- Testing ---

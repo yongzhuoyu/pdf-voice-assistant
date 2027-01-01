@@ -10,13 +10,6 @@ import { useAudioPlayer } from "../hooks/useAudioPlayer";
 import { useConversation } from "../hooks/useConversation";
 import { useRecorder } from "../hooks/useRecorder";
 
-// Shown when a book has no generated questions yet.
-const FALLBACK_EXAMPLES = [
-  "What is this book about?",
-  "Summarize the opening.",
-  "What are the main topics?",
-];
-
 /** Ask mode: typed or spoken questions, answered with sources. App describes the props. */
 export default function AskView({ ref, doc, error, onError, onHasResultChange }) {
   const [question, setQuestion] = useState("");
@@ -127,10 +120,7 @@ export default function AskView({ ref, doc, error, onError, onHasResultChange })
       <ErrorNotice message={error || recorder.error} />
 
       {doc && !current && !error && !recorder.recording && (
-        <Examples
-          examples={doc.questions?.length ? doc.questions : FALLBACK_EXAMPLES}
-          onPick={ask}
-        />
+        <Examples examples={doc.questions} onPick={ask} />
       )}
 
       {current && (

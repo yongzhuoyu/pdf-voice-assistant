@@ -125,9 +125,9 @@ Start both servers and go through this after any change to the API or frontend:
 
 | Do | Expect |
 |---|---|
-| Type a question | Text appears as it is written and is read aloud; sources show chapter, page and quote |
+| Type a question | Text appears as it is written; sources show chapter, page and quote |
 | Ask a follow-up ("When should I not do it?") | "Searched for…" shows the full question |
-| Ask by voice | Your words appear first, then the answer |
+| Ask by voice | Your words appear first, then the answer, read aloud sentence by sentence |
 | Press Stop, then Replay | The voice stops and the text still arrives; Replay reads it all |
 | Ask something the book doesn't cover | It says so, with no sources |
 | Practise: give a wrong answer, twice | A hint; then the verdict, key points, passage and page |

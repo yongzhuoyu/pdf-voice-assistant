@@ -123,7 +123,7 @@ def run(question_file: str) -> None:
         rankings = rank_all_ways(retriever, q["question"], local[q["book"]])
         parents = {name: top_parents(retriever, ids) for name, ids in rankings.items()}
         # Fail loudly if the app's search changes and this copy of it does not.
-        assert parents[TODAY] == [p.parent_id for p in retriever.retrieve(q["question"])]
+        assert parents[TODAY] == [p.id for p in retriever.retrieve(q["question"])]
         ranks = {name: next((n for n, p in enumerate(found, 1) if p in wanted), None)
                  for name, found in parents.items()}
         rows.append({**q, "ranks": ranks, "parents": parents, "rankings": rankings})

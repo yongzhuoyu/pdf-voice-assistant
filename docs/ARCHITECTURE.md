@@ -117,7 +117,7 @@ flowchart TB
 
 | Module | Responsibility |
 |---|---|
-| `api.py` | The library and Ask endpoints, streamed or not; owns the per-document retriever cache. |
+| `api.py` | The library and Ask endpoints; owns the per-document retriever cache. |
 | `speech_api.py` | Speech to text and text to speech on their own, for Practise mode. |
 | `practise_api.py` | The Practise endpoints. |
 | `library.py` | Tracks every uploaded book in a JSON registry; runs indexing in a background thread with progress reporting. |
@@ -216,10 +216,10 @@ The four ingestion stages, in order:
 
 ## 4. Flow B — Answering a question
 
-The reply is streamed: text appears as Claude writes it, and each sentence is
-spoken as soon as it is complete. `/ask/stream` takes a typed question and
-`/voice/stream` a recording. `/ask` and `/voice` do the same work and reply once,
-at the end; the frontend does not use them.
+The reply is streamed: text appears as Claude writes it, and after a spoken
+question each sentence is read aloud as soon as it is complete. `/ask/stream`
+takes a typed question and `/voice/stream` a recording; only a spoken question
+gets a spoken answer.
 
 ```mermaid
 sequenceDiagram

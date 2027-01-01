@@ -4,7 +4,7 @@ child chunks (what retrieval matches), each tagged with its pages."""
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from app import config
 from app.parser import Chapter, ParsedBook
@@ -23,7 +23,7 @@ class ParentChunk:
     end_page: int
     text: str
     # (character offset in text, page) wherever a new page begins in the text.
-    page_breaks: list[tuple[int, int]] = field(default_factory=list)
+    page_breaks: list[tuple[int, int]]
 
 
 @dataclass
@@ -112,9 +112,6 @@ def _approx_tokens(text: str) -> int:
 def _split_sentences(text: str) -> list[str]:
     """Split after . ! ? or a closing quote; abbreviations may split early,
     which only moves a chunk boundary."""
-    text = re.sub(r"\s+", " ", text).strip()
-    if not text:
-        return []
     return [s for s in re.split(r"(?<=[.!?”\"])\s+", text) if s]
 
 

@@ -17,7 +17,7 @@ def make_retriever(monkeypatch):
         children = [ChildChunk(id=i, parent_id=i[0], chapter_index=1, chapter_number="1",
                                chapter_title="T", page=0, text=i) for i in ids]
         parents = [ParentChunk(id=p, chapter_index=1, chapter_number="1", chapter_title="T",
-                               start_page=0, end_page=0, text=p) for p in {i[0] for i in ids}]
+                               start_page=0, end_page=0, text=p, page_breaks=[(0, 0)]) for p in {i[0] for i in ids}]
         index = SimpleNamespace(
             by_id={c.id: c for c in children},
             dense_search=lambda query, k: [(i, 0.0) for i in dense],
@@ -30,7 +30,7 @@ def make_retriever(monkeypatch):
 
 
 def found(r: Retriever, **kwargs) -> list[str]:
-    return [p.parent_id for p in r.retrieve("question", **kwargs)]
+    return [p.id for p in r.retrieve("question", **kwargs)]
 
 
 def test_a_passage_both_searches_rank_well_beats_one_only_one_search_found():

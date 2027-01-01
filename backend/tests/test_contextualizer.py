@@ -35,10 +35,7 @@ def events(monkeypatch) -> list[tuple[str, str]]:
         with lock:
             events.append(("end", chapter))
         return SimpleNamespace(
-            content=[SimpleNamespace(type="text", text=f"About {excerpt}")],
-            usage=SimpleNamespace(input_tokens=1, cache_read_input_tokens=0,
-                                  cache_creation_input_tokens=0),
-        )
+            content=[SimpleNamespace(type="text", text=f"About {excerpt}")])
 
     client = SimpleNamespace(messages=SimpleNamespace(create=create))
     monkeypatch.setattr(contextualizer.anthropic, "Anthropic", lambda **_: client)
@@ -57,7 +54,7 @@ def test_first_call_of_each_chapter_finishes_before_the_others_start(events):
     children = [_child(chapter, n) for chapter in (1, 2) for n in (1, 2, 3, 4)]
 
     contextualizer.contextualize(
-        BOOK, ChunkedBook(parents=[], children=children), progress=False)
+        BOOK, ChunkedBook(parents=[], children=children))
 
     for title in ("Chapter 1", "Chapter 2"):
         _assert_first_call_finished_alone(events, title, n_calls=4)
@@ -72,7 +69,7 @@ def test_only_passages_without_a_context_are_sent(events):
     counts = []
 
     contextualizer.contextualize(
-        BOOK, ChunkedBook(parents=[], children=children), progress=False,
+        BOOK, ChunkedBook(parents=[], children=children),
         on_chunk=lambda done, total: counts.append((done, total)))
 
     assert not any("Chapter 1" in chapter for _, chapter in events)

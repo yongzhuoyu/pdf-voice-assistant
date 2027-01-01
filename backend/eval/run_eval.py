@@ -13,7 +13,6 @@ Answers and verdicts are kept in .cache/, so only the first run costs money.
 from __future__ import annotations
 
 import json
-import threading
 import time
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
@@ -21,11 +20,10 @@ from dataclasses import asdict
 from statistics import median
 
 import anthropic
-from anthropic.resources.messages import Messages
 from pypdf import PdfReader
 
 from app import answerer, config, library
-from app.retriever import RetrievedPassage, Retriever
+from app.chunker import ParentChunk
 from eval.shared import EVAL_DIR, Cache, load_questions, load_retrievers
 
 JUDGE_MODEL = "claude-sonnet-5-6"
@@ -62,23 +60,6 @@ _JUDGE_SCHEMA = {
 }
 
 
-# generate_answer() does not return its token usage, so note it on the way past.
-_create = Messages.create
-_last = threading.local()
-
-
-def _create_and_note_usage(self, **kwargs):
-    content = kwargs["messages"][0]["content"]
-    if len(content) > config.FINAL_TOP_K + 1:  # a whole book: cache all but the question
-        content[-2]["cache_control"] = {"type": "ephemeral"}
-    response = _create(self, **kwargs)
-    _last.usage = response.usage
-    return response
-
-
-Messages.create = _create_and_note_usage
-
-
 def cost(model: str, usage: dict, *, as_if_uncached: bool = False) -> float:
     """What a call cost in dollars, or would have cost with nothing cached."""
     fresh, write, read, output = PRICES[model]
@@ -88,14 +69,17 @@ def cost(model: str, usage: dict, *, as_if_uncached: bool = False) -> float:
             + usage["cache_read"] * read + usage["output"] * output) / 1e6
 
 
-def answer(question: str, passages: list[RetrievedPassage], cache: Cache) -> dict:
+def answer(question: str, passages: list[ParentChunk], cache: Cache) -> dict:
     """The app's answer with its citations, time taken and token usage."""
     def ask() -> dict:
+        request = answerer._request(question, passages)
+        if len(passages) > config.FINAL_TOP_K:  # a whole book: cache all but the question
+            request["messages"][0]["content"][-2]["cache_control"] = {"type": "ephemeral"}
         start = time.perf_counter()
-        result = answerer.generate_answer(question, passages)
+        message = answerer._client().messages.create(**request)
         seconds = time.perf_counter() - start
-        usage = _last.usage
-        return {**asdict(result), "seconds": seconds, "usage": {
+        usage = message.usage
+        return {**asdict(answerer._to_answer(message, passages)), "seconds": seconds, "usage": {
             "input": usage.input_tokens, "output": usage.output_tokens,
             "cache_write": usage.cache_creation_input_tokens or 0,
             "cache_read": usage.cache_read_input_tokens or 0}}
@@ -136,15 +120,7 @@ def quote_is_on_its_pages(citation: dict, page_texts: list[str]) -> bool:
     return any(quote[:i] in first and quote[i:] in last for i in range(len(quote) + 1))
 
 
-def whole_book(retriever: Retriever) -> list[RetrievedPassage]:
-    """Every passage of a book in order, in place of the five search would pick."""
-    return [RetrievedPassage(
-        parent_id=p.id, chapter_number=p.chapter_number, chapter_title=p.chapter_title,
-        start_page=p.start_page, end_page=p.end_page, text=p.text,
-        page_breaks=p.page_breaks) for p in retriever.parents.values()]
-
-
-def evaluate(items: list[dict], passages: Iterable[list[RetrievedPassage]],
+def evaluate(items: list[dict], passages: Iterable[list[ParentChunk]],
              pages: dict[str, list[str]], *, warm_up: bool = False) -> list[dict]:
     """Answer and mark each question, a few at a time.
 
@@ -153,17 +129,17 @@ def evaluate(items: list[dict], passages: Iterable[list[RetrievedPassage]],
     answers, verdicts = Cache("answers"), Cache("verdicts")
     unfinished = {}
 
-    def one(item: dict, found: list[RetrievedPassage]) -> dict | None:
+    def one(item: dict, found: list[ParentChunk]) -> dict | None:
         try:
             return mark(item, found)
         except anthropic.APIError as e:
             unfinished[item["id"]] = str(e)
             return None
 
-    def mark(item: dict, found: list[RetrievedPassage]) -> dict:
+    def mark(item: dict, found: list[ParentChunk]) -> dict:
         result = answer(item["question"], found, answers)
         row = {**item, "expected": item["answer"], "answer": result,
-               "sent": [p.parent_id for p in found[:config.FINAL_TOP_K]],
+               "sent": [p.id for p in found[:config.FINAL_TOP_K]],
                "good_citations": sum(quote_is_on_its_pages(c, pages[item["book"]])
                                      for c in result["citations"])}
         if item["passages"]:
@@ -194,7 +170,8 @@ def run() -> None:
     rows = evaluate(questions, found, pages)
 
     sample = [q for q in questions if q["book"] == WHOLE_BOOK][::WHOLE_BOOK_STEP]
-    book = whole_book(retrievers[WHOLE_BOOK])
+    # Every parent chunk in order, in place of the five search would pick.
+    book = list(retrievers[WHOLE_BOOK].parents.values())
     book_rows = evaluate(sample, [book] * len(sample), pages, warm_up=True)
 
     (EVAL_DIR / "results_answers.json").write_text(json.dumps(

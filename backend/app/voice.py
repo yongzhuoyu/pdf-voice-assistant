@@ -53,10 +53,8 @@ def _post(url: str, *, params, headers, **kw) -> httpx.Response:
         code = e.response.status_code
         if code in (401, 403):
             raise VoiceError(
-                "Deepgram rejected the request — check DEEPGRAM_API_KEY in backend/.env.",
-                status_code=502,
-            ) from e
-        raise VoiceError(f"Deepgram error ({code}).", status_code=502) from e
+                "Deepgram rejected the request. Check DEEPGRAM_API_KEY in backend/.env.") from e
+        raise VoiceError(f"Deepgram error ({code}).") from e
     except httpx.RequestError as e:
         raise VoiceError(f"Could not reach Deepgram: {e}", status_code=503) from e
 

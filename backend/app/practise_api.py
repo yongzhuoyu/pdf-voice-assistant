@@ -64,15 +64,10 @@ class OverrideRequest(BaseModel):
     question_id: str
 
 
-class OverrideOut(BaseModel):
-    verdict: Verdict
-    due: str  # ISO date of the next review
-
-
 def _load_chunks(request: Request, doc_id: str) -> ChunkedBook:
     if library.get_document(doc_id) is None:
         raise HTTPException(status_code=404, detail="document not found")
-    _, chunked, _ = request.app.state.cache.get(doc_id)  # 409 if the book isn't ready
+    _, chunked = request.app.state.cache.get(doc_id)  # 409 if the book isn't ready
     return chunked
 
 
@@ -114,7 +109,6 @@ def answer(req: AnswerRequest) -> AnswerOut:
     )
 
 
-@router.post("/practise/override")
-def override(req: OverrideRequest) -> OverrideOut:
-    spot = practise.override(req.question_id)
-    return OverrideOut(verdict=spot.verdict, due=spot.due)
+@router.post("/practise/override", status_code=204)
+def override(req: OverrideRequest) -> None:
+    practise.override(req.question_id)

@@ -92,4 +92,6 @@ it exists.
 - Sentence rules are for English and can be wrong: an abbreviation not on the
   list makes a short pause, and a sentence that starts in lower case ("git log
   shows…") is spoken together with the one before.
-- `/ask` and `/voice` stay until the frontend no longer needs them.
+- `/ask` and `/voice` stay until the frontend no longer needs them. *(Update,
+  2027-01-01: it no longer does, so both are gone, and the `/voice` timing above
+  can't be repeated with the current code.)*

@@ -41,7 +41,6 @@ class OpenQuestion:
     box: int  # the passage's box before this question
     is_review: bool
     attempts: int = 0
-    confident: bool = False
     confident_error: bool = False
     final_verdict: Verdict | None = None
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -114,7 +113,6 @@ def submit_answer(question_id: str, answer: str, confident: bool) -> Result:
         # Counted only now, so a failed request doesn't use up the retry.
         open_question.attempts += 1
         confident_error = confident and grade.verdict == "incorrect"
-        open_question.confident = confident
         open_question.confident_error |= confident_error
         if grade.verdict == "correct" or open_question.attempts == 2:
             open_question.final_verdict = grade.verdict
@@ -124,7 +122,7 @@ def submit_answer(question_id: str, answer: str, confident: bool) -> Result:
                       _feedback(open_question, grade, confident_error))
 
 
-def override(question_id: str) -> weak_spots.Spot:
+def override(question_id: str) -> None:
     """Accept the learner's word that a wrong or partial final verdict was unfair."""
     open_question = _find(question_id)
     with _one_at_a_time(open_question):
@@ -135,8 +133,8 @@ def override(question_id: str) -> weak_spots.Spot:
         open_question.final_verdict = "correct"
         open_question.confident_error = False
         # Treated as right first time: the hint came from a verdict they dispute.
-        return _record(open_question, weak_spots.next_box(
-            open_question.box, "correct", first_try=True), overridden=True)
+        _record(open_question, weak_spots.next_box(
+            open_question.box, "correct", first_try=True))
 
 
 # --- internals ---
@@ -170,8 +168,6 @@ def _next_passages(chunked: ChunkedBook, chapter_index: int | None,
 
 def _quote_pages(question: Question, child: ChildChunk, chunked: ChunkedBook) -> list[int]:
     parent = next(p for p in chunked.parents if p.id == child.parent_id)
-    if not parent.page_breaks:
-        return [child.page] * len(question.points)
     child_start = parent.text.find(child.text)
     return [page_at(parent.page_breaks, child_start + p.start) for p in question.points]
 
@@ -194,12 +190,11 @@ def _one_at_a_time(open_question: OpenQuestion):
         open_question.lock.release()
 
 
-def _record(open_question: OpenQuestion, box: int, overridden: bool = False) -> weak_spots.Spot:
-    return weak_spots.save_result(
+def _record(open_question: OpenQuestion, box: int) -> None:
+    weak_spots.save_result(
         open_question.doc_id, open_question.child.id, box=box,
-        verdict=open_question.final_verdict, confident=open_question.confident,
         confident_error=open_question.confident_error,
-        question=open_question.question.text, overridden=overridden)
+        question=open_question.question.text)
 
 
 def _feedback(open_question: OpenQuestion, grade: Grade, confident_error: bool) -> str:

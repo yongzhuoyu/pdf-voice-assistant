@@ -31,7 +31,7 @@ def test_health_answers_while_a_voice_request_is_busy(client, monkeypatch):
 
     monkeypatch.setattr(api.voice, "transcribe", slow_transcribe)
     voice_request = threading.Thread(target=lambda: client.post(
-        "/voice", files={"audio": ("question.webm", b"audio", "audio/webm")}))
+        "/transcribe", files={"audio": ("question.webm", b"audio", "audio/webm")}))
     voice_request.start()
     assert started.wait(timeout=5)
 
@@ -42,7 +42,7 @@ def test_health_answers_while_a_voice_request_is_busy(client, monkeypatch):
     voice_request.join()
 
     assert health.status_code == 200
-    assert waited < 1, f"/health waited {waited:.1f}s for /voice"
+    assert waited < 1, f"/health waited {waited:.1f}s for the recording"
 
 
 def test_upload_rejects_a_file_that_is_not_a_pdf(client):
@@ -56,9 +56,9 @@ def _ask_with_failing_claude(client, monkeypatch, error):
         raise error
 
     passages = SimpleNamespace(retrieve=lambda question: [])
-    monkeypatch.setattr(api.app.state.cache, "get", lambda doc_id: (passages, None, None))
-    monkeypatch.setattr(api, "generate_answer", fail)
-    return client.post("/ask", json={"question": "Why?", "doc_id": "book"},
+    monkeypatch.setattr(api.app.state.cache, "get", lambda doc_id: (passages, None))
+    monkeypatch.setattr(api, "stream_answer", fail)
+    return client.post("/ask/stream", json={"question": "Why?", "doc_id": "book"},
                        headers={"Origin": "http://localhost:5173"})
 
 
@@ -88,29 +88,12 @@ def test_uploading_a_book_that_is_already_indexing_does_not_start_again(
     monkeypatch.setattr(api.library, "create_document",
                         lambda *a, **k: pytest.fail("started a second indexing job"))
     response = client.post("/documents", files={"file": ("b.pdf", plain_pdf.read_bytes())})
-    assert response.json() == {"id": "book-1", "status": "indexing", "duplicate": True}
-
-
-def test_a_speech_failure_still_returns_the_written_answer(client, monkeypatch):
-    def no_speech(text):
-        raise api.voice.VoiceError("Could not reach Deepgram.", status_code=503)
-
-    passages = SimpleNamespace(retrieve=lambda question: [])
-    monkeypatch.setattr(api.app.state.cache, "get", lambda doc_id: (passages, None, None))
-    monkeypatch.setattr(api.voice, "transcribe", lambda *a, **k: "Why?")
-    monkeypatch.setattr(api, "generate_answer", lambda *a: api.Answer(text="Because."))
-    monkeypatch.setattr(api.voice, "synthesize", no_speech)
-    response = client.post("/voice", data={"doc_id": "book"}, files={"audio": ("q.webm", b"audio")})
-    body = response.json()
-    assert response.status_code == 200
-    assert body["answer"] == "Because."
-    assert body["audio_base64"] == ""
-    assert body["audio_error"] == "Could not reach Deepgram."
+    assert response.json() == {"id": "book-1", "status": "indexing"}
 
 
 def test_an_oversized_recording_is_rejected(client, monkeypatch):
     monkeypatch.setattr(api.config, "MAX_AUDIO_MB", 0)
-    response = client.post("/voice", files={"audio": ("q.webm", b"audio")})
+    response = client.post("/transcribe", files={"audio": ("q.webm", b"audio")})
     assert response.status_code == 413
 
 

@@ -57,13 +57,13 @@ class Chapter:
 
 @dataclass
 class ParsedBook:
-    title: str
+    title: str                 # from the PDF's metadata; "" if it has none
     chapters: list[Chapter]
     n_pages: int
     structure: str             # where the chapters came from: "outline", "headings" or "pages"
 
 
-def parse_pdf(pdf_path: str | Path, *, fallback_title: str | None = None) -> ParsedBook:
+def parse_pdf(pdf_path: str | Path) -> ParsedBook:
     """Parse a PDF into chapters with page ranges and per-page text.
 
     Raises ValueError if no page has any text, as with a scanned book.
@@ -85,8 +85,7 @@ def parse_pdf(pdf_path: str | Path, *, fallback_title: str | None = None) -> Par
         starts = _starts_from_page_blocks(len(pages))
 
     chapters = _build_chapters(starts, pages)
-    title = _book_title(reader, pdf_path, fallback_title)
-    return ParsedBook(title=title, chapters=chapters, n_pages=len(pages), structure=structure)
+    return ParsedBook(title=_book_title(reader), chapters=chapters, n_pages=len(pages), structure=structure)
 
 
 def _without_running_lines(pages: list[str]) -> list[str]:
@@ -234,15 +233,10 @@ def _heading_on_page(page: pdfplumber.page.Page, min_size: float) -> str | None:
     return heading or None
 
 
-def _book_title(reader: PdfReader, pdf_path: str, fallback_title: str | None) -> str:
-    """PDF metadata title, else the caller's fallback, else the file name."""
+def _book_title(reader: PdfReader) -> str:
+    """The title in the PDF's metadata, or "" if it has no usable one."""
     try:
-        meta_title = (reader.metadata.title or "").strip() if reader.metadata else ""
+        title = (reader.metadata.title or "").strip() if reader.metadata else ""
     except Exception:  # malformed metadata should not fail the whole upload
-        meta_title = ""
-    if meta_title and meta_title.lower() not in _JUNK_TITLES:
-        return meta_title
-    if fallback_title:
-        return fallback_title
-    stem = Path(pdf_path).stem.replace("_", " ").replace("-", " ").strip()
-    return stem.title() if stem else "Untitled Document"
+        return ""
+    return "" if title.lower() in _JUNK_TITLES else title
