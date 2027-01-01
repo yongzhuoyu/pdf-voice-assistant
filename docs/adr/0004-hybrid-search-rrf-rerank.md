@@ -1,6 +1,6 @@
 # 0004 — Hybrid search + RRF + cross-encoder rerank
 
-**Status:** Accepted
+**Status:** Accepted; the final ordering is changed by [0014](./0014-fuse-reranker-with-dense.md)
 **Date:** 2026-06-25
 
 ## Context
@@ -46,7 +46,9 @@ The reranked children are then expanded to their parent spans (see
   is robust and parameter-light.
 - The cross-encoder measurably improves the final ordering; in the
   [evaluation](../TESTING.md), the chapter holding the answer was ranked first in
-  every in-scope question.
+  every in-scope question. *(Correction, 2027-01-01: that evaluation was too easy
+  to show this. On real books the reranker alone made the order worse; see
+  [0014](./0014-fuse-reranker-with-dense.md).)*
 
 **Negative**
 - The cross-encoder is a few-hundred-MB model that must be loaded into memory; it

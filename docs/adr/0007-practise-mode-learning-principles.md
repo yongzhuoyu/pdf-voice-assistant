@@ -1,6 +1,6 @@
 # 0007 — Practise mode follows evidence from learning research
 
-**Status:** Accepted (grading rules still to be designed)
+**Status:** Accepted; grading rules are in [0011](./0011-grading-practise-answers.md)
 **Date:** 2026-12-28
 
 ## Context

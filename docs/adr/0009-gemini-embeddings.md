@@ -38,8 +38,10 @@ always searched with that one.
 - Whole passages are searchable by meaning. Searching for 60 passages of the
   OpenStax book by their own last 25 words, the right one came first 20 times
   (4 with the local model) and in the top five 51 times (26). This checks the
-  truncation problem only. **How much answers improve is not yet measured**;
-  Phase 5 compares the models on real questions.
+  truncation problem only. *(Added 2027-01-01: on 84 real questions, meaning
+  search found the right passage in its top five 82 times with Gemini and 76 with
+  the local model, and put it first 71 times against 51. The effect on the
+  answers themselves is not measured.)*
 - A third provider and key. Every question now makes one more network call, and
   search fails if Gemini is unreachable.
 - Passages and questions are sent to Google. On the free tier Google may use

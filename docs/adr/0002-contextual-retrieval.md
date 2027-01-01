@@ -15,7 +15,9 @@ suffers exactly on the chunks that carry the answer.
 Anthropic's published **Contextual Retrieval** technique addresses this: before
 embedding a chunk, prepend a short, LLM-generated sentence that situates it
 within the whole document. In Anthropic's benchmark this cut top-20 retrieval
-failures by roughly two-thirds. The concern is cost — it means one LLM call per
+failures by roughly two-thirds *(correction, 2027-01-01: that figure includes
+reranking; the context sentences with both searches gave
+[49%](https://www.anthropic.com/news/contextual-retrieval))*. The concern is cost — it means one LLM call per
 chunk — which prompt caching is designed to absorb.
 
 ## Decision
@@ -47,6 +49,23 @@ rest out concurrently.
   instant.
 - Cache effectiveness depends on processing order; the chapter-by-chapter
   structure is load-bearing and must be preserved.
+
+## Measured (2027-01-01)
+
+Compared on the two sample books with the free local embedder, because indexing
+both versions with Gemini would use two days of its free limit. The right
+passage was in the top five for this many questions:
+
+| | 52 questions: with / without | 32 new questions: with / without |
+|---|---|---|
+| Meaning search | 46 / 44 | 30 / 27 |
+| Both searches fused | 45 / 46 | 29 / 25 |
+| Both, then reranked | 47 / 47 | 29 / 28 |
+
+So the sentences help meaning search a little, and most of that is gone after
+reranking. This is far less than in Anthropic's benchmark. One likely reason is
+that these are textbooks, whose passages usually name their own subject. The
+effect with Gemini is not measured.
 
 ## Related
 

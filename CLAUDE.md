@@ -13,7 +13,7 @@ lecture notes), then talk to it.
 - **Ask mode** (working): ask a question by voice → a spoken answer grounded in
   the document, with chapter/page citations. Says so when the book doesn't
   cover the question.
-- **Practise mode** (in progress): the app asks *you* a question about a
+- **Practise mode** (working): the app asks *you* a question about a
   chapter, you answer by voice, and it checks your answer against the actual
   passages — what's right, what's missing, which page to reread. The hard,
   central problem is **grading fairly**: a correct paraphrase must pass, a
@@ -34,16 +34,19 @@ Pipeline: **ASR → retrieve → grounded generation → TTS**.
 | `backend/app/contextualizer.py` | Contextual Retrieval: Haiku writes one situating sentence per child; chapter text is the cached prompt prefix |
 | `backend/app/embedder.py` | Text → vectors: Gemini, or the local model via `config.EMBED_MODEL` (ADR 0009) |
 | `backend/app/indexer.py` | Chroma (dense) + BM25 over contextualised text |
-| `backend/app/retriever.py` | Dense + BM25 → RRF (k=60) → cross-encoder rerank → expand to parents → top 5 |
+| `backend/app/retriever.py` | Dense + BM25 → RRF (k=60) → cross-encoder rerank → RRF with dense again (ADR 0014) → parents → top 5 |
+| `backend/app/followup.py` | Haiku rewrites a follow-up so it can be searched on its own (ADR 0013) |
 | `backend/app/answerer.py` | Opus answers with native citations; `[ANSWERED]`/`[NOT_IN_BOOK]` tag for out-of-scope |
-| `backend/app/suggestions.py` | Starter questions per document (pattern to reuse for Practise questions) |
+| `backend/app/grading.py`, `practise.py`, `weak_spots.py` | Practise: key points and grading (ADR 0011); one question's life; review boxes in `practise.json` |
+| `backend/app/suggestions.py` | Starter questions per document |
 | `backend/app/voice.py` | Deepgram Nova (ASR) + Aura (TTS) over REST; TTS behind a `Synthesizer` protocol |
 | `backend/app/library.py`, `store.py` | Document registry (atomic JSON) + per-document chunk store; background indexing threads |
-| `backend/app/api.py` | FastAPI: `/health`, `/documents` (GET/POST), `/documents/{id}` (GET/DELETE), `/document`, `/ask`, `/voice` |
+| `backend/app/api.py` | FastAPI: `/health`, `/documents` (GET/POST), `/documents/{id}` (GET/DELETE), `/document`, `/ask`, `/voice`, and `/ask/stream`, `/voice/stream` as JSON Lines (ADR 0012) |
+| `backend/app/practise_api.py`, `speech_api.py` | `/practise/*`; `/transcribe` and `/speak` |
 | `backend/app/config.py` | Every model name, limit and tuning knob |
-| `frontend/src/` | React + Vite. `App.jsx` (one large component — to be split), `api.js`, `useRecorder.js` |
-| `backend/eval/` | Answer-quality harness (`run_eval.py`, `qa_set.json`) |
-| `docs/` | `ARCHITECTURE.md`, `TESTING.md`, `AI_WORKFLOW.md`, ADRs 0001–0010 |
+| `frontend/src/` | React + Vite. `App.jsx` (shell), `views/` (Ask, Practise), `hooks/` (state and requests), `components/`, `api.js`; map in `frontend/README.md` |
+| `backend/eval/` | `run_retrieval.py`, `run_eval.py`, `run_grading_eval.py` and their question sets |
+| `docs/` | `ARCHITECTURE.md`, `TESTING.md`, `AI_WORKFLOW.md`, ADRs 0001–0014 |
 
 Why each choice was made is in `docs/adr/`. Read the relevant ADR before
 changing a design decision, and write a new ADR when you make one.
@@ -58,11 +61,14 @@ fastapi dev --reload-dir app                     # API on :8000, restarts on app
 python -m pytest                                 # unit tests
 python scripts/smoke_test_api.py                 # quick check the Anthropic key works
 python scripts/reembed.py                        # re-embed all books after changing EMBED_MODEL
-python -m eval.run_eval                          # answer-quality eval (costs API credit)
+python -m eval.run_retrieval                     # is the right passage found? (no Claude cost)
+python -m eval.run_eval                          # are answers right? (Claude credit; cached)
+python -m eval.run_grading_eval                  # is grading fair? (Claude credit)
 
 # frontend
 cd frontend
 npm run dev        # http://localhost:5173
+npm test
 npm run lint
 npm run build
 ```
@@ -123,8 +129,8 @@ index both books beforehand; don't upload live.
 
 ### Definition of done (every increment)
 
-1. A regression test for the bug or behaviour (pytest; frontend: lint + build).
-2. `pytest` passes; `npm run lint` passes if frontend changed.
+1. A regression test for the bug or behaviour (pytest; frontend: Vitest).
+2. `pytest` passes; `npm test`, lint and build pass if the frontend changed.
 3. Docs that describe the changed behaviour are updated (README, ARCHITECTURE,
    ADR, TESTING).
 4. "Status" below is updated.
@@ -133,49 +139,30 @@ index both books beforehand; don't upload live.
 
 ## Status
 
-**Working:** upload → index → Ask by text or voice, with citations and
-out-of-scope detection. 53 unit tests pass.
-
-**End-to-end check, 2026-12-30** (both sample books, real browser and
-services): 21 questions, all 96 citations on the pages they name, voice round
-trip 12–16 s. Run with the **local** embedder and Opus 4.8.
+**Working (2027-01-01):** upload → index → Ask (streamed text and speech,
+follow-ups, citations, out-of-scope) and Practise (question, hint, retry,
+verdict, override, spaced reviews). 141 backend and 43 frontend tests pass. Full
+run in Chrome with the real services passed, with a recorded voice as microphone.
 
 **Embeddings:** both sample books are on Gemini (ADR 0009) since 2027-01-01.
-Checked with Opus 5.6: 18 typed and 2 spoken questions, all 94 citations on
-the pages they name, voice round trip 7–9 s. The browser run has not been
-repeated since the switch.
 
-**To decide at the retriever:** the reranker reads child text without its
-context sentence. For "What does git status -s show?" that drops the right
-passage from 4th to 8th, so it misses the top 5; with the context it is 4th.
-Measure on more questions before changing it.
+**Evaluation** (details and limits in `docs/TESTING.md`): right passage in the
+top five for 52 of 52 questions and 32 of 32 new ones; grading 35 of 35; answers
+36 of 38 correct, from 42 of 60 questions run.
 
-**Known bugs:** none open. Phase 1 fixes are in the git history, each with a
-regression test where the behaviour can be tested.
+**Left to do:** the other 18 answers and the whole-book comparison (about $3 of
+Claude credit); try a real microphone, Safari and a small live upload.
 
-**Known limits:** page numbers shown are the PDF's, not the printed ones; questions share Gemini's per-minute limit with any indexing in progress.
-
-**No evaluation set at the moment.** The old one (a synthetic lighthouse
-book: ~12 chunks, a unique proper noun in every question, recall checked per
-chapter, judge = generator model) scored 100% but could not tell good
-retrieval from bad, so it was removed with that book. `eval/run_eval.py`
-stays; a harder `qa_set.json` over the sample books is Phase 5.
+**Known limits:** page numbers shown are the PDF's, not the printed ones.
+Questions share Gemini's per-minute limit with any indexing in progress. The
+"not covered" banner does not show if Claude declines but quotes a passing
+mention. "Say that more simply" is treated as a new question. Nothing is due for
+review until the day after it was practised.
 
 ## Roadmap (feature freeze: 2027-01-06)
 
-1. **Bug fixes** above, each with a regression test.
-2. **Practise mode** — design in `docs/adr/0007-practise-mode-learning-principles.md`:
-   ask before telling; feedback with the exact passage; one hint and a retry
-   before revealing; spaced re-tests of weak spots (Leitner-style boxes);
-   same passage, new question; ask the learner's confidence. Weak-spots
-   registry keyed by **passage (child chunk id)**, stored as JSON. Grading
-   rules still to be designed with the user. New view; split `App.jsx`.
-3. **Streaming voice:** sentence-by-sentence TTS, playback order,
-   cancellation; measure time-to-first-audio.
-4. **Follow-up questions:** rewrite the question from recent history before
-   retrieval.
-5. **Honest evaluation:** real multi-page books, harder question types,
-   passage-level labels, ablation (each retrieval stage on/off), long-context
-   baseline, a judge from a different model, latency and cost per question.
+Phases 1–5 (bug fixes, Practise, streaming voice, follow-ups, evaluation) are
+built. Until the freeze: the items under "Left to do", and bugs found while
+reading the code. Nothing new.
 
 Out of scope on purpose: accounts/auth, multi-user, deployment, scaling.
