@@ -138,13 +138,12 @@ out-of-scope detection. 53 unit tests pass.
 
 **End-to-end check, 2026-12-30** (both sample books, real browser and
 services): 21 questions, all 96 citations on the pages they name, voice round
-trip 12–16 s. Run with the **local** embedder; repeat after the switch below.
+trip 12–16 s. Run with the **local** embedder and Opus 4.8.
 
-**Embeddings:** Gemini (ADR 0009) is the default for new books and was verified
-live on OpenStax. *Pro Git* was converted on 2026-12-31 (9 questions checked,
-all 41 citations right). OpenStax is still on the local model: run
-`python scripts/reembed.py` after the free tier's daily limit resets (midnight
-Pacific).
+**Embeddings:** both sample books are on Gemini (ADR 0009) since 2027-01-01.
+Checked with Opus 5.6: 18 typed and 2 spoken questions, all 94 citations on
+the pages they name, voice round trip 7–9 s. The browser run has not been
+repeated since the switch.
 
 **To decide at the retriever:** the reranker reads child text without its
 context sentence. For "What does git status -s show?" that drops the right
